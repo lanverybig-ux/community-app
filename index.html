@@ -1,0 +1,2366 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>社區視訊通訊 App 試用版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef3f2; --surface:#ffffff; --surface2:#f4f8f7; --ink:#14201e; --muted:#5b6b68;
+    --line:#d9e4e1; --teal:#0f766e; --teal-dark:#0b4f4a; --teal-soft:#e0f2ef;
+    --amber:#d97706; --amber-soft:#fef3c7; --red:#dc2626; --red-soft:#fee2e2;
+    --green:#16a34a; --navy:#123332; --shadow:0 10px 30px rgba(11,79,74,.10);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1514; --surface:#16201e; --surface2:#1b2926; --ink:#e8f1ef; --muted:#9db3ae;
+      --line:#2a3b37; --teal:#2dd4bf; --teal-dark:#99f6e4; --teal-soft:#123b36;
+      --amber:#fbbf24; --amber-soft:#3a2c07; --red:#f87171; --red-soft:#3d1515;
+      --green:#4ade80; --navy:#0a2422; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.55; padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;min-height:44px}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 56px}
+  svg.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+  svg.ic.sm{width:16px;height:16px}
+
+  /* ---------- hero ---------- */
+  .hero{background:var(--navy);color:#eafffb;border-radius:0 0 28px 28px;padding:28px 0 24px;margin-bottom:18px}
+  .hero .wrap{padding-bottom:0}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:var(--amber);color:#231300;font-weight:900;
+    padding:6px 14px;border-radius:999px;font-size:.92rem}
+  .hero h1{font-size:clamp(1.9rem,5.2vw,3.1rem);line-height:1.18;margin:14px 0 10px;font-weight:900;letter-spacing:.01em}
+  .hero h1 .hl{color:#5eead4}
+  .hero p.lede{margin:0;max-width:44em;color:#c8e6e0;font-size:1.05rem}
+  .hero p.lede strong{color:#fff}
+  .scenarios{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .scenarios .sc-label{width:100%;font-weight:700;color:#9fd8cf;font-size:.95rem}
+  .scenario-btn{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);color:#fff;
+    border:1.5px solid rgba(255,255,255,.35);border-radius:14px;padding:10px 16px;font-weight:700;text-align:left}
+  .scenario-btn:hover{background:rgba(255,255,255,.16)}
+  .scenario-btn .num{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#5eead4;color:#06302b;font-weight:900;flex:none}
+  .scenario-btn small{display:block;font-weight:400;color:#bfe3dc;font-size:.85rem}
+
+  /* ---------- view switch ---------- */
+  .switcher{position:sticky;top:0;z-index:40;background:var(--bg);padding:10px 0 12px}
+  .switcher-inner{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--surface);border:1px solid var(--line);
+    border-radius:18px;padding:8px;box-shadow:var(--shadow);max-width:720px;margin:0 auto}
+  .switch-btn{border:0;background:transparent;border-radius:12px;padding:12px 10px;font-weight:900;font-size:1.05rem;color:var(--muted);
+    display:flex;align-items:center;justify-content:center;gap:8px}
+  .switch-btn small{display:block;font-weight:500;font-size:.8rem}
+  .switch-btn[aria-selected="true"]{background:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){.switch-btn[aria-selected="true"]{color:#04211d}}
+  .view{display:none}
+  .view.active{display:block}
+
+  /* ---------- generic cards ---------- */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .card h2{margin:0 0 4px;font-size:1.3rem;font-weight:900;display:flex;align-items:center;gap:9px}
+  .card h2 .ic{color:var(--teal);width:24px;height:24px}
+  .card .sub{margin:0 0 16px;color:var(--muted);font-size:.95rem}
+  .grid-admin{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:start}
+  .stack{display:grid;gap:18px}
+  @media (max-width:900px){.grid-admin{grid-template-columns:1fr}}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .stat .n{font-size:1.9rem;font-weight:900;line-height:1.1;color:var(--teal-dark)}
+  .stat .t{color:var(--muted);font-size:.92rem;font-weight:700}
+  @media (max-width:640px){.stats{grid-template-columns:1fr 1fr}}
+
+  /* roster */
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .search{flex:1 1 220px;position:relative}
+  .search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+  .search input{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface2);
+    padding:10px 14px 10px 42px;font-size:1rem}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 18px;font-weight:700;color:var(--muted)}
+  .chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){.chip[aria-pressed="true"]{color:#04211d}}
+  .roster{display:grid;gap:10px}
+  .house{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface2)}
+  .house-top{display:flex;align-items:center;gap:14px}
+  .house-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0 2px 66px}
+  .quick-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+    border:1.5px solid var(--line);background:var(--surface);border-radius:10px;
+    font-weight:800;font-size:.95rem;color:var(--teal-dark);padding:8px 4px;white-space:nowrap}
+  .quick-btn:hover{background:var(--teal-soft);border-color:var(--teal)}
+  .quick-btn .ic{color:var(--teal)}
+  .house.demo{border-color:var(--amber);background:var(--amber-soft)}
+  .avatar{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:900;font-size:1.25rem;color:#fff;background:var(--teal)}
+  .avatar.b{background:#2563eb}.avatar.c{background:#9333ea}
+  .house .who{flex:1;min-width:0}
+  .house .unit{font-weight:900;font-size:1.08rem}
+  .house .name{color:var(--muted);font-size:.95rem}
+  .demo-tag{display:inline-block;background:var(--amber);color:#231300;font-size:.78rem;font-weight:900;border-radius:6px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+  .status{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;font-weight:700;color:var(--muted);white-space:nowrap}
+  .dot{width:10px;height:10px;border-radius:50%;background:#9ca3af;flex:none}
+  .dot.on{background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 25%,transparent)}
+  .call-btns{display:flex;gap:8px;flex:none}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1.5px solid var(--teal);
+    background:var(--surface);color:var(--teal-dark);font-weight:800;padding:10px 16px}
+  .btn:hover{background:var(--teal-soft)}
+  .btn.primary{background:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){.btn.primary{color:#04211d}}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.small{min-height:40px;padding:7px 12px;font-size:.94rem}
+  .empty{color:var(--muted);text-align:center;padding:24px 0}
+  @media (max-width:560px){
+    .house-top{flex-wrap:wrap}
+    .call-btns{width:100%}
+    .call-btns .btn{flex:1}
+    .status{margin-left:auto}
+    .house-actions{margin-left:0}
+    .quick-btn{font-size:.92rem}
+  }
+  .card{scroll-margin-top:118px}
+  .target-box{display:flex;align-items:center;gap:10px;background:var(--teal-soft);
+    border:1.5px solid var(--teal);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+  .target-box .t-main{flex:1;min-width:0}
+  .target-box .t-label{font-size:.82rem;font-weight:800;color:var(--muted)}
+  .target-box .t-value{font-weight:900;font-size:1.05rem;line-height:1.35;overflow-wrap:anywhere}
+  .target-box.empty{background:var(--amber-soft);border-color:var(--amber)}
+  .target-box .t-clear{flex:none;border:0;background:transparent;color:var(--teal-dark);
+    font-weight:800;min-height:44px;padding:6px 8px;text-decoration:underline}
+
+  /* forms */
+  label.f{display:block;font-weight:800;margin:14px 0 6px}
+  label.f:first-of-type{margin-top:0}
+  select.inp,input.inp,textarea.inp{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;
+    background:var(--surface2);padding:10px 14px;font-size:1rem}
+  textarea.inp{min-height:96px;resize:vertical}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .seg button{border:1.5px solid var(--line);background:var(--surface2);border-radius:12px;font-weight:800;padding:10px 6px;color:var(--muted)}
+  .seg button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{color:#04211d}}
+  .tpl{display:flex;flex-wrap:wrap;gap:8px}
+  .tpl button{border:1.5px dashed var(--teal);color:var(--teal-dark);background:transparent;border-radius:999px;padding:7px 14px;font-weight:700;min-height:40px}
+  .tpl button:hover{background:var(--teal-soft)}
+  .send-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .send-row .btn{flex:1}
+  .flash{animation:flash 1.6s ease}
+  @keyframes flash{0%,60%{box-shadow:0 0 0 4px var(--amber)}100%{box-shadow:var(--shadow)}}
+
+  /* lists */
+  .item{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface2);margin-bottom:10px}
+  .item .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .item .title{font-weight:900;font-size:1.05rem}
+  .item .meta{color:var(--muted);font-size:.88rem;margin-left:auto;white-space:nowrap}
+  .item p{margin:6px 0 0;color:var(--ink)}
+  .tag{display:inline-block;font-size:.8rem;font-weight:900;border-radius:6px;padding:2px 9px;background:var(--teal-soft);color:var(--teal-dark)}
+  .tag.amber{background:var(--amber-soft);color:var(--amber)}
+  .tag.red{background:var(--red-soft);color:var(--red)}
+  .tag.grey{background:var(--line);color:var(--muted)}
+  .readbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px}
+  .readbar i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .8s ease}
+  .readstat{font-size:.92rem;color:var(--muted);margin-top:6px;font-weight:700}
+  .item .row-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .mini-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .mini-form .full{grid-column:1/-1}
+  @media (max-width:560px){.mini-form{grid-template-columns:1fr}}
+
+  /* ---------- resident phone ---------- */
+  .phone-zone{display:grid;grid-template-columns:minmax(0,440px) 1fr;gap:28px;align-items:start}
+  @media (max-width:900px){.phone-zone{grid-template-columns:1fr;justify-items:center}}
+  .phone{width:100%;max-width:430px;background:var(--surface);border:2px solid var(--line);border-radius:38px;
+    box-shadow:0 24px 60px rgba(11,79,74,.22);overflow:hidden;position:relative}
+  .phone-head{background:var(--navy);color:#eafffb;padding:22px 22px 18px}
+  .phone-head .comm{font-size:.95rem;color:#9fd8cf;font-weight:700}
+  .phone-head .myunit{font-size:1.7rem;font-weight:900;line-height:1.25}
+  .phone-head .myname{color:#c8e6e0;font-size:1.05rem}
+  .phone-body{padding:18px 18px 8px;min-height:520px}
+  .big-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .big-btn{border:0;border-radius:20px;padding:20px 10px;font-size:1.25rem;font-weight:900;color:#fff;
+    display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--teal)}
+  .big-btn .ic{width:36px;height:36px}
+  .big-btn.voice{background:#2563eb}
+  .big-btn small{font-size:.9rem;font-weight:500;opacity:.9}
+  .sos{width:100%;border:0;border-radius:20px;padding:18px;font-size:1.3rem;font-weight:900;color:#fff;background:var(--red);
+    display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}
+  .sos .ic{width:28px;height:28px}
+  .phone h3.sec{font-size:1.25rem;font-weight:900;margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+  .phone h3.sec .ic{color:var(--teal)}
+  .notice{width:100%;text-align:left;border:1.5px solid var(--line);background:var(--surface2);border-radius:16px;
+    padding:16px;margin-bottom:10px;min-height:44px}
+  .notice.unread{border-color:var(--amber);background:var(--amber-soft)}
+  .notice .nt{font-size:1.15rem;font-weight:900;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .notice .nb{font-size:1.05rem;margin-top:4px}
+  .notice .nm{color:var(--muted);font-size:.92rem;margin-top:6px}
+  .pkg{display:flex;gap:14px;align-items:center;border:1.5px solid var(--line);background:var(--surface2);border-radius:16px;padding:16px;margin-bottom:10px}
+  .pkg .ic{width:34px;height:34px;color:var(--amber)}
+  .pkg .pt{font-size:1.12rem;font-weight:900}
+  .pkg .pm{color:var(--muted)}
+  .code{margin-left:auto;text-align:center;background:var(--surface);border:2px dashed var(--amber);border-radius:12px;padding:6px 12px}
+  .code b{font-size:1.35rem;letter-spacing:.12em;display:block;line-height:1.2}
+  .code span{font-size:.8rem;color:var(--muted);font-weight:700}
+  .quick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .quick button{border:1.5px solid var(--line);background:var(--surface2);border-radius:18px;padding:18px 10px;
+    font-size:1.12rem;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .quick .ic{width:30px;height:30px;color:var(--teal)}
+  .phone-nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1.5px solid var(--line);background:var(--surface)}
+  .phone-nav button{border:0;background:transparent;padding:10px 4px 14px;font-weight:800;font-size:.95rem;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;min-height:60px}
+  .phone-nav button[aria-selected="true"]{color:var(--teal-dark)}
+  .phone-nav .ic{width:24px;height:24px}
+  .nav-badge{position:absolute;top:6px;right:calc(50% - 24px);background:var(--red);color:#fff;font-size:.75rem;font-weight:900;
+    min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;padding:0 5px}
+  .panel{display:none}.panel.active{display:block}
+  .phone label.f{font-size:1.08rem}
+  .phone select.inp,.phone input.inp,.phone textarea.inp{font-size:1.08rem;min-height:54px}
+  .facility{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .facility button{border:1.5px solid var(--line);background:var(--surface2);border-radius:14px;padding:14px;font-weight:900;font-size:1.05rem;color:var(--muted)}
+  .facility button[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  @media (prefers-color-scheme: dark){.facility button[aria-pressed="true"]{color:#04211d}}
+  .done-box{background:var(--teal-soft);border:1.5px solid var(--teal);border-radius:16px;padding:16px;font-size:1.05rem;margin-bottom:12px}
+  .done-box b{color:var(--teal-dark)}
+  .elder-note{max-width:560px}
+  .elder-note h2{font-size:1.6rem;font-weight:900;margin:6px 0 12px}
+  .elder-note ul{margin:0;padding-left:1.3em;display:grid;gap:10px;font-size:1.05rem}
+  .elder-note li::marker{color:var(--teal)}
+
+  /* ---------- selling points ---------- */
+  .sell{margin-top:44px}
+  .sell h2{font-size:clamp(1.5rem,3.4vw,2.1rem);font-weight:900;margin:0 0 8px}
+  .sell .lead{color:var(--muted);margin:0 0 22px;max-width:46em;font-size:1.05rem}
+  .sell-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
+  .sell-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  .sell-card .ic{width:30px;height:30px;color:var(--teal)}
+  .sell-card h3{margin:10px 0 6px;font-size:1.12rem;font-weight:900}
+  .sell-card p{margin:0;color:var(--muted);font-size:.97rem}
+  .compare{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .compare table{width:100%;border-collapse:collapse;font-size:1rem}
+  .compare th,.compare td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  .compare thead th{background:var(--navy);color:#eafffb}
+  .compare tbody th{font-weight:900;white-space:nowrap}
+  .compare tr:last-child td,.compare tr:last-child th{border-bottom:0}
+  .compare .yes{color:var(--teal-dark);font-weight:700}
+  .compare .no{color:var(--muted)}
+  @media (max-width:640px){
+    .compare thead{display:none}
+    .compare table,.compare tbody,.compare tr,.compare th,.compare td{display:block;width:100%}
+    .compare tr{border-bottom:1px solid var(--line);padding:10px 0}
+    .compare th,.compare td{border-bottom:0;padding:4px 16px}
+    .compare td::before{content:attr(data-l) "：";font-weight:900;color:var(--muted)}
+  }
+  .next-steps{margin-top:22px;background:var(--navy);color:#dff5f0;border-radius:var(--radius);padding:24px}
+  .next-steps h3{margin:0 0 12px;color:#fff;font-size:1.25rem}
+  .next-steps ol{margin:0;padding-left:1.4em;display:grid;gap:8px}
+  .foot-note{color:var(--muted);font-size:.92rem;margin-top:18px;text-align:center}
+
+  /* ---------- call overlay ---------- */
+  .overlay{position:fixed;inset:0;z-index:100;background:rgba(4,20,18,.72);display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+  .call-screen,.modal-card{margin:auto}
+  @media (max-height:780px){.call-stage{min-height:320px;padding-top:52px}.big-avatar{width:96px;height:96px;font-size:2.3rem}}
+  .overlay.open{display:flex}
+  .call-screen{width:100%;max-width:430px;background:#0a2422;color:#eafffb;border-radius:34px;overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.5);position:relative}
+  .call-persp{position:absolute;top:14px;left:14px;z-index:5;background:var(--amber);color:#231300;font-weight:900;
+    font-size:.85rem;border-radius:999px;padding:5px 13px}
+  .call-stage{position:relative;min-height:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:64px 24px 24px;text-align:center;
+    background:linear-gradient(170deg,#14532d 0%,#0f766e 45%,#0b3b38 100%)}
+  .call-stage.urgent{background:linear-gradient(170deg,#7f1d1d,#991b1b 55%,#450a0a)}
+  .scene{position:absolute;inset:auto 0 0 0;height:150px;opacity:.35;pointer-events:none}
+  .big-avatar{width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.16);border:3px solid rgba(255,255,255,.55);
+    display:grid;place-items:center;font-size:3rem;font-weight:900;position:relative;z-index:2}
+  .ring-pulse{animation:pulse 1.4s ease-out infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.45)}100%{box-shadow:0 0 0 34px rgba(255,255,255,0)}}
+  .call-name{font-size:1.8rem;font-weight:900;margin-top:20px;position:relative;z-index:2;line-height:1.3}
+  .call-sub{color:#c8e6e0;font-size:1.08rem;margin-top:6px;position:relative;z-index:2}
+  .call-timer{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums;margin-top:10px;position:relative;z-index:2}
+  .pip{position:absolute;right:16px;top:56px;width:96px;height:128px;border-radius:16px;z-index:4;
+    background:linear-gradient(160deg,#334155,#0f172a);border:2px solid rgba(255,255,255,.6);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.8rem;color:#e2e8f0;text-align:center;padding:6px}
+  .pip .pa{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-weight:900;font-size:1.15rem}
+  .call-controls{display:flex;justify-content:center;gap:14px;padding:22px 16px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:#071a18;flex-wrap:wrap}
+  .ctl{width:64px;height:64px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff}
+  .ctl .ic{width:28px;height:28px}
+  .ctl-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.85rem;color:#c8e6e0;font-weight:700}
+  .ctl.accept{background:var(--green);width:76px;height:76px}
+  .ctl.hangup{background:var(--red);width:76px;height:76px}
+  .ctl.accept .ic,.ctl.hangup .ic{width:34px;height:34px}
+  .ctl.hangup .ic{transform:rotate(135deg)}
+  .ctl[aria-pressed="true"]{background:#fff;color:#0a2422}
+  .call-return{margin:0 20px 24px;width:calc(100% - 40px);background:#fff;color:#0a2422;border:0;border-radius:14px;
+    padding:15px;font-weight:900;font-size:1.08rem}
+
+  /* visitor + confirm modal */
+  .modal-card{width:100%;max-width:430px;background:var(--surface);border-radius:26px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  .visitor-stage{background:linear-gradient(170deg,#1e3a5f,#0f2748);color:#fff;text-align:center;padding:44px 24px 26px;position:relative}
+  .visitor-stage .big-avatar{margin:0 auto}
+  .modal-body{padding:22px}
+  .modal-body h3{margin:0 0 8px;font-size:1.4rem;font-weight:900}
+  .modal-body p{margin:0 0 18px;color:var(--muted);font-size:1.05rem}
+  .modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .modal-btns .btn{min-height:58px;font-size:1.12rem;border-radius:16px}
+  .btn.danger{border-color:var(--red);color:var(--red)}
+  .btn.danger:hover{background:var(--red-soft)}
+  .btn.go{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.sos-go{background:var(--red);border-color:var(--red);color:#fff}
+
+  .note-line{margin-top:6px;color:var(--muted);font-size:.95rem;overflow-wrap:anywhere}
+  .note-line b{color:var(--teal-dark)}
+  .pkg .pnote{color:var(--muted);font-size:.98rem;overflow-wrap:anywhere}
+  .back-roster{position:fixed;right:16px;z-index:60;
+    bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:inline-flex;align-items:center;gap:7px;min-height:52px;padding:12px 18px;
+    border:0;border-radius:999px;background:var(--teal);color:#fff;font-weight:900;font-size:1rem;
+    box-shadow:0 14px 34px rgba(11,79,74,.38);opacity:0;pointer-events:none;transform:translateY(12px);
+    transition:opacity .25s,transform .25s}
+  .back-roster.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+  .back-roster:hover{filter:brightness(1.08)}
+  @media (prefers-color-scheme: dark){.back-roster{color:#04211d}}
+  .toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,20px);z-index:200;background:var(--navy);color:#eafffb;font-weight:800;
+    padding:14px 22px;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.35);opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* ---------- role switch / ops / chat / real call ---------- */
+  .switcher-inner.roles{grid-template-columns:1fr 1fr 1fr;max-width:860px}
+  @media (max-width:560px){
+    .switcher-inner.roles{grid-template-columns:1fr 1fr 1fr;gap:5px;padding:6px}
+    .switcher-inner.roles .switch-btn{font-size:.92rem;padding:10px 4px;flex-direction:column;gap:2px}
+    .switcher-inner.roles .switch-btn small{font-size:.72rem}
+  }
+  body.no-voice [data-feat="voice"],body.no-video [data-feat="video"],
+  body.no-sms [data-feat="sms"]{display:none!important}
+  body.no-video .big-actions,body.no-voice .big-actions{grid-template-columns:1fr}
+  body.no-voice.no-video .big-actions{display:none}
+  .feat-note{display:none;background:var(--amber-soft);border:1.5px solid var(--amber);
+    border-radius:12px;padding:10px 14px;font-weight:700;margin-bottom:14px}
+  body.no-voice.no-video .feat-note{display:block}
+  .join-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);
+    border:1.5px dashed var(--teal);border-radius:var(--radius);padding:14px 16px;margin-bottom:18px;box-shadow:var(--shadow)}
+  .join-bar .jb-t{font-weight:900;font-size:1.05rem;display:flex;gap:8px;align-items:center}
+  .join-bar .jb-t .ic{color:var(--teal)}
+  .join-bar input{flex:1 1 150px;min-height:50px;border:1.5px solid var(--line);border-radius:12px;
+    background:var(--surface2);padding:10px 14px;font-size:1.15rem;letter-spacing:.18em;text-transform:uppercase;font-weight:800}
+  .join-bar select{min-height:50px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface2);padding:10px;font-weight:700}
+  .join-bar .jb-note{width:100%;color:var(--muted);font-size:.92rem;margin:0}
+  .toggle-row{display:flex;align-items:center;gap:14px;border:1px solid var(--line);background:var(--surface2);
+    border-radius:14px;padding:16px;margin-bottom:12px}
+  .toggle-row .tr-main{flex:1;min-width:0}
+  .toggle-row .tr-t{font-weight:900;font-size:1.12rem}
+  .toggle-row .tr-d{color:var(--muted);font-size:.95rem}
+  .price-tag{display:inline-block;background:var(--amber-soft);color:var(--amber);font-weight:900;
+    font-size:.8rem;border-radius:6px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+  .switch{position:relative;width:64px;height:38px;flex:none}
+  .switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;
+    appearance:none;-webkit-appearance:none;background:transparent;border:0;z-index:2}
+  .switch .track{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:background .2s;pointer-events:none}
+  .switch .track::after{content:"";position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;
+    background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .2s}
+  .switch input:checked + .track{background:var(--teal)}
+  .switch input:checked + .track::after{transform:translateX(26px)}
+  .switch input:focus-visible + .track{outline:3px solid var(--amber);outline-offset:2px}
+  .ops-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start}
+  @media (max-width:900px){.ops-grid{grid-template-columns:1fr}}
+  .level-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+  .level-list li{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:12px 14px}
+  .level-list b{display:block;font-size:1.05rem}
+  .level-list span{color:var(--muted);font-size:.94rem}
+
+  .chat-card{padding:0;overflow:hidden;margin-bottom:18px}
+  .chat-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 20px 12px}
+  .chat-head h2{margin:0}
+  .chat-head .who-am-i{margin-left:auto;background:var(--teal-soft);color:var(--teal-dark);
+    font-weight:900;border-radius:999px;padding:6px 14px;font-size:.95rem}
+  .chat-sub{padding:0 20px 14px;color:var(--muted);font-size:.95rem;margin:0}
+  .chat-layout{display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--line);min-height:520px}
+  .conv-list{min-width:0;border-right:1px solid var(--line);background:var(--surface2);padding:10px;display:flex;flex-direction:column;gap:6px}
+  .conv-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1.5px solid transparent;
+    background:transparent;border-radius:14px;padding:12px;min-height:68px}
+  .conv-item:hover{background:var(--surface)}
+  .conv-item.active{background:var(--surface);border-color:var(--teal)}
+  .conv-item .avatar{width:48px;height:48px;font-size:1.1rem}
+  .conv-item .c-main{flex:1;min-width:0}
+  .conv-item .c-title{font-weight:900;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conv-item .c-last{color:var(--muted);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conv-item .c-meta{text-align:right;flex:none}
+  .conv-item .c-time{color:var(--muted);font-size:.8rem}
+  .unread-badge{display:inline-grid;place-items:center;background:var(--red);color:#fff;font-size:.78rem;font-weight:900;
+    min-width:22px;height:22px;border-radius:99px;padding:0 6px;margin-top:4px}
+  .conv-note{color:var(--muted);font-size:.9rem;padding:10px 8px 4px;line-height:1.5}
+  .conv-note.locked{background:var(--amber-soft);border:1px solid var(--amber);border-radius:12px;color:var(--ink);font-weight:700}
+  .chat-main{display:flex;flex-direction:column;min-width:0}
+  .chat-main-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+  .chat-main-head .avatar{width:44px;height:44px;font-size:1.05rem}
+  .chat-main-head .cm-t{font-weight:900;font-size:1.12rem;line-height:1.3}
+  .chat-main-head .cm-s{color:var(--muted);font-size:.88rem}
+  .chat-call-btns{margin-left:auto;display:flex;gap:8px}
+  .chat-call-btns .btn{min-height:48px;padding:9px 14px}
+  .back-to-list{display:none}
+  .bubbles{flex:1;overflow-y:auto;max-height:480px;padding:18px 16px;display:flex;flex-direction:column;gap:12px;
+    background:linear-gradient(180deg,#7fa8c9,#6d97bb)}
+  @media (prefers-color-scheme: dark){.bubbles{background:linear-gradient(180deg,#24384a,#1b2c3c)}}
+  .msg-row{display:flex;gap:8px;align-items:flex-end;max-width:88%}
+  .msg-row.me{align-self:flex-end;flex-direction:row-reverse}
+  .msg-row .avatar{width:36px;height:36px;font-size:.92rem}
+  .bubble{background:#fff;color:#14201e;border-radius:18px;padding:11px 15px;font-size:1.05rem;line-height:1.5;
+    overflow-wrap:anywhere;box-shadow:0 2px 6px rgba(0,0,0,.12);white-space:pre-wrap}
+  .msg-row.me .bubble{background:#8de969;border-top-right-radius:6px}
+  .msg-row:not(.me) .bubble{border-top-left-radius:6px}
+  .msg-meta{font-size:.78rem;color:#eef6ff;text-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap;padding-bottom:2px;text-align:right}
+  .msg-sender{font-size:.82rem;color:#eef6ff;text-shadow:0 1px 3px rgba(0,0,0,.35);font-weight:700;margin-bottom:3px}
+  .chat-input{display:flex;gap:10px;padding:12px 14px;border-top:1px solid var(--line);background:var(--surface);align-items:flex-end}
+  .chat-input textarea{flex:1;min-height:52px;max-height:120px;border:1.5px solid var(--line);border-radius:16px;
+    background:var(--surface2);padding:13px 15px;font-size:1.08rem;resize:vertical}
+  .chat-input .send-btn{min-height:52px;border-radius:16px;padding:10px 20px;font-size:1.08rem}
+  .chat-tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:0 16px 14px;background:var(--surface);
+    color:var(--muted);font-size:.92rem;font-weight:700}
+  .chat-tools label{display:inline-flex;gap:8px;align-items:center;cursor:pointer;min-height:36px}
+  .chat-tools input[type="checkbox"]{width:22px;height:22px;accent-color:var(--teal)}
+  @media (max-width:760px){
+    .chat-layout{grid-template-columns:minmax(0,1fr);min-height:0}
+    .conv-list{border-right:0}
+    .chat-main{display:none}
+    .chat-layout.show-conv .conv-list{display:none}
+    .chat-layout.show-conv .chat-main{display:flex}
+    .back-to-list{display:inline-flex}
+    .bubbles{max-height:52vh;min-height:320px}
+    .msg-row{max-width:94%}
+  }
+  .cond-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+  .cond-preview{background:var(--teal-soft);border-radius:12px;padding:10px 14px;font-weight:700;margin:10px 0 0;font-size:.96rem}
+
+  .call-stage video.remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:1}
+  .call-stage.has-remote .big-avatar,.call-stage.has-remote .scene{visibility:hidden}
+  .call-stage.has-remote .call-name,.call-stage.has-remote .call-sub,.call-stage.has-remote .call-timer{
+    text-shadow:0 2px 10px rgba(0,0,0,.8)}
+  .pip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px}
+  .pip{overflow:hidden}
+  .pip .pa,.pip #pip-label{position:relative;z-index:2}
+  .call-info{padding:18px 20px 4px;background:#071a18;color:#dff5f0}
+  .call-info:empty{display:none}
+  .room-code{font-size:2rem;font-weight:900;letter-spacing:.28em;text-align:center;color:#5eead4;line-height:1.2}
+  .call-info p{margin:8px 0;color:#bfe3dc;font-size:.97rem;text-align:center}
+  .call-info .ci-btns{display:grid;gap:10px;margin:14px 0 6px}
+  .call-info .ci-btns button{border-radius:14px;padding:14px;font-weight:900;font-size:1.05rem;border:1.5px solid rgba(255,255,255,.4);
+    background:rgba(255,255,255,.1);color:#fff}
+  .call-info .ci-btns button.sim{background:var(--amber);border-color:var(--amber);color:#231300}
+  .call-info .ci-btns button:hover{filter:brightness(1.12)}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-micoff" viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M18.9 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h20"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.562Z"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="badge"><svg class="ic sm"><use href="#i-shield"/></svg>真實樣本版 · 訊息可傳、通話為真 WebRTC</span>
+    <h1>不是再做一個 LINE，<br>是讓管理員<span class="hl">找得到每一戶</span></h1>
+    <p class="lede">會員簡易登入、App 內訊息通訊為主：住戶不用加好友、不用給私人電話，管理員用<strong>戶別</strong>（例如 A 棟 12 樓之 3）就能傳訊息、語音、視訊找到人，公告、包裹、訪客也都走同一個系統。下面是範例社區「陽光社區」的真實樣本，可以直接切換身分點來操作，感受看看方不方便。</p>
+    <div class="scenarios">
+      <span class="sc-label">拿給管理員看時，照這三步操作最有感覺：</span>
+      <button type="button" class="scenario-btn" id="sc-call" data-feat="video">
+        <span class="num">1</span><span>真視訊打給住戶<small>建立房間代碼，另一支手機加入就能通話</small></span>
+      </button>
+      <button type="button" class="scenario-btn" id="sc-broadcast">
+        <span class="num">2</span><span>群發停水公告<small>送出後切到住戶端看收到沒</small></span>
+      </button>
+      <button type="button" class="scenario-btn" id="sc-visitor">
+        <span class="num">3</span><span>訪客來訪確認<small>住戶看畫面決定放行或拒絕</small></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="switcher">
+    <div class="switcher-inner roles" role="tablist" aria-label="會員登入身分切換">
+      <button type="button" class="switch-btn" id="tab-ops" role="tab" aria-selected="false">
+        <svg class="ic"><use href="#i-shield"/></svg><span>Admin（Lan）<small>營運後台：開通加購功能</small></span>
+      </button>
+      <button type="button" class="switch-btn" id="tab-admin" role="tab" aria-selected="true">
+        <svg class="ic"><use href="#i-users"/></svg><span>主管者／管理員<small>名冊、群發、包裹、訪客</small></span>
+      </button>
+      <button type="button" class="switch-btn" id="tab-resident" role="tab" aria-selected="false">
+        <svg class="ic"><use href="#i-phone"/></svg><span>住戶<small>A 棟 12 樓之 3 王媽媽</small></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 加入真實通話 -->
+  <div class="join-bar" id="join-bar">
+    <span class="jb-t"><svg class="ic"><use href="#i-video"/></svg>加入通話</span>
+    <input id="join-code" maxlength="6" placeholder="房間代碼" aria-label="輸入 6 碼房間代碼" autocomplete="off">
+    <select id="join-type" aria-label="加入方式">
+      <option value="video">視訊加入</option>
+      <option value="voice">語音加入</option>
+    </select>
+    <button type="button" class="btn primary" id="join-btn">加入並撥打</button>
+    <p class="jb-note">另一支手機先在名冊或對話裡按「視訊／語音」建立房間，會拿到一組 6 碼代碼；這支手機輸入代碼就能真的通話。兩邊都要開著這個頁面，正式版 App 才能像 LINE 一樣跳來電提醒。</p>
+  </div>
+
+  <!-- LINE 式訊息 -->
+  <div class="card chat-card" id="chat-card">
+    <div class="chat-head">
+      <h2><svg class="ic"><use href="#i-msg"/></svg>訊息</h2>
+      <span class="who-am-i" id="chat-identity">目前身分：主管者／管理員</span>
+    </div>
+    <p class="chat-sub">像 LINE 一樣點對話就能聊天；切換上方身分，同一段對話換另一邊回覆，紀錄都還在。訊息為本機樣本（正式版存雲端資料庫，換手機也看得到）。住戶不能自己建群，分群與條件式群發由管理室操作。</p>
+    <div class="chat-layout" id="chat-layout">
+      <div class="conv-list" id="conv-list" aria-label="對話列表"></div>
+      <div class="chat-main" id="chat-main">
+        <div class="chat-main-head">
+          <button type="button" class="btn small back-to-list" id="back-to-list" aria-label="回對話列表">‹ 列表</button>
+          <div class="avatar" id="cm-avatar">管</div>
+          <div>
+            <div class="cm-t" id="cm-title">管理室／警衛室</div>
+            <div class="cm-s" id="cm-sub">包裹、訪客、報修都可以問</div>
+          </div>
+          <div class="chat-call-btns">
+            <button type="button" class="btn" id="chat-voice" data-feat="voice"><svg class="ic"><use href="#i-phone"/></svg>語音</button>
+            <button type="button" class="btn primary" id="chat-video" data-feat="video"><svg class="ic"><use href="#i-video"/></svg>視訊</button>
+          </div>
+        </div>
+        <div class="bubbles" id="bubbles" aria-live="polite"></div>
+        <form class="chat-input" id="chat-form">
+          <textarea id="chat-text" rows="1" placeholder="輸入訊息…" aria-label="輸入訊息"></textarea>
+          <button type="submit" class="btn primary send-btn" id="chat-send"><svg class="ic"><use href="#i-send"/></svg>傳送</button>
+        </form>
+        <div class="chat-tools">
+          <label><input type="checkbox" id="auto-reply" checked>對方自動回覆（單機樣本，關掉可切身分自己回）</label>
+          <span id="chat-hint"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Admin 營運後台 ================= -->
+  <section class="view" id="view-ops" aria-label="Admin 營運後台">
+    <div class="ops-grid">
+      <div class="card">
+        <h2><svg class="ic"><use href="#i-shield"/></svg>陽光社區 · 功能開通</h2>
+        <p class="sub">基礎版含會員訊息與社區功能（公告、包裹、訪客、報修）。語音、影像、住戶互聊是付費加購，由你（Admin）在後台依社區開啟，整個社區一起開通。切換開關後，切到管理員或住戶身分就能看到按鈕出現或消失。</p>
+        <div class="toggle-row">
+          <div class="tr-main"><div class="tr-t">語音通話<span class="price-tag">加購</span></div>
+          <div class="tr-d">管理室與住戶互打語音；開通互聊時住戶之間也能打。</div></div>
+          <label class="switch"><input type="checkbox" id="feat-voice" checked aria-label="開通語音通話"><span class="track"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="tr-main"><div class="tr-t">影像視訊<span class="price-tag">加購</span></div>
+          <div class="tr-d">視訊通話與訪客視訊確認；開通互聊時住戶之間也能視訊。</div></div>
+          <label class="switch"><input type="checkbox" id="feat-video" checked aria-label="開通影像視訊"><span class="track"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="tr-main"><div class="tr-t">住戶互聊<span class="price-tag">加購 · 全社區</span></div>
+          <div class="tr-d">住戶之間可以傳訊息；社區同時開通語音／影像時，互聊也享有語音與視訊。住戶不能自己建群。</div></div>
+          <label class="switch"><input type="checkbox" id="feat-chat" checked aria-label="開通住戶互聊"><span class="track"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="tr-main"><div class="tr-t">簡訊備援<span class="price-tag">選配</span></div>
+          <div class="tr-d">不是核心功能：重要通知在住戶沒開 App 時，用簡訊補送（依則計費）。</div></div>
+          <label class="switch"><input type="checkbox" id="feat-sms" aria-label="開通簡訊備援"><span class="track"></span></label>
+        </div>
+        <div class="send-row">
+          <button type="button" class="btn" id="ops-preview-manager">切到管理員看效果</button>
+          <button type="button" class="btn primary" id="ops-preview-resident">切到住戶看效果</button>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h2><svg class="ic"><use href="#i-users"/></svg>會員層級</h2>
+          <p class="sub">簡易登入，一戶可綁多位會員，老人可用 QR Code 登入。</p>
+          <ul class="level-list">
+            <li><b>Admin（Lan）</b><span>營運後台：開社區、開通加購功能、看用量與收費。</span></li>
+            <li><b>主管者／管理員</b><span>社區後台：名冊、分群與條件式群發、包裹、訪客、公告。</span></li>
+            <li><b>一般住戶</b><span>訊息、公告、包裹、報修；互聊與通話依社區開通狀況。</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2><svg class="ic"><use href="#i-eye"/></svg>這個樣本的真假</h2>
+          <p class="sub" style="margin:0">訊息是本機樣本（切身分看同一段對話，正式版存雲端資料庫）；語音／視訊是真 WebRTC，兩支手機用房間代碼就能真的通話，但兩邊都要開著頁面。正式版做成 App 後，才能像 LINE 一樣跳來電與訊息提醒。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 管理員後台 ================= -->
+  <section class="view active" id="view-admin" aria-label="管理員後台">
+    <div class="stats">
+      <div class="stat"><div class="n">128</div><div class="t">社區總戶數（範例）</div></div>
+      <div class="stat"><div class="n">96</div><div class="t">住戶 App 在線</div></div>
+      <div class="stat"><div class="n" id="stat-packages">0</div><div class="t">待領包裹</div></div>
+      <div class="stat"><div class="n" id="stat-visitors">0</div><div class="t">今日訪客登記</div></div>
+    </div>
+
+    <div class="grid-admin">
+      <div class="stack">
+        <div class="card" id="roster-card" tabindex="-1">
+          <h2><svg class="ic"><use href="#i-users"/></svg>住戶名冊</h2>
+          <p class="sub">用戶別找人，不用記電話、不用加好友。以下為範例名冊（10 戶），點語音或視訊就會建立真通話房間；每戶下方的「包裹／訪客／訊息通知」點下去，戶別會自動帶入輸入區，戶數再多也不用從選單慢慢選。</p>
+          <div class="toolbar">
+            <div class="search">
+              <svg class="ic"><use href="#i-search"/></svg>
+              <input type="search" id="roster-search" placeholder="搜尋戶別或姓名，例如：12樓、王媽媽" aria-label="搜尋戶別或姓名">
+            </div>
+            <div class="chips" id="building-chips" role="group" aria-label="依棟別篩選">
+              <button type="button" class="chip" data-b="all" aria-pressed="true">全部</button>
+              <button type="button" class="chip" data-b="A" aria-pressed="false">A 棟</button>
+              <button type="button" class="chip" data-b="B" aria-pressed="false">B 棟</button>
+              <button type="button" class="chip" data-b="C" aria-pressed="false">C 棟</button>
+            </div>
+          </div>
+          <div class="roster" id="roster"></div>
+        </div>
+
+        <div class="card">
+          <h2><svg class="ic"><use href="#i-bell"/></svg>公告與已讀狀況</h2>
+          <p class="sub">公告送出後看得到多少戶已讀，不用再猜住戶到底知不知道。</p>
+          <div id="admin-announcements"></div>
+        </div>
+
+        <div class="card">
+          <h2><svg class="ic"><use href="#i-phone"/></svg>通話紀錄</h2>
+          <p class="sub">誰打給誰、通話多久、有沒有接通，都留紀錄，交班也清楚。</p>
+          <div id="call-log"></div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card" id="broadcast-card">
+          <h2><svg class="ic"><use href="#i-send"/></svg>群發通知</h2>
+          <p class="sub">一次通知全社區、某一棟、單一戶，或用條件篩出對象群發。收件戶看不到其他人，未繳費名單不會外露。</p>
+          <label class="f">管理室分群／條件式群發（住戶不能自己建群）</label>
+          <div class="cond-chips" id="cond-chips" role="group" aria-label="條件式群發篩選">
+            <button type="button" class="chip" data-cond="全社區" aria-pressed="true">全社區</button>
+            <button type="button" class="chip" data-cond="未繳費住戶" aria-pressed="false">未繳費</button>
+            <button type="button" class="chip" data-cond="包裹未領住戶" aria-pressed="false">包裹未領</button>
+            <button type="button" class="chip" data-cond="未讀公告住戶" aria-pressed="false">未讀公告</button>
+            <button type="button" class="chip" data-cond="A 棟" aria-pressed="false">A 棟</button>
+            <button type="button" class="chip" data-cond="B 棟" aria-pressed="false">B 棟</button>
+            <button type="button" class="chip" data-cond="C 棟" aria-pressed="false">C 棟</button>
+          </div>
+          <label class="f" for="bc-scope">通知範圍</label>
+          <select class="inp" id="bc-scope">
+            <option value="全社區" data-total="128">全社區（128 戶）</option>
+            <option value="未繳費住戶" data-total="18">條件：未繳費（18 戶）</option>
+            <option value="包裹未領住戶" data-total="3">條件：包裹未領（3 戶）</option>
+            <option value="未讀公告住戶" data-total="24">條件：未讀公告（24 戶）</option>
+            <option value="A 棟" data-total="44">A 棟（44 戶）</option>
+            <option value="B 棟" data-total="42">B 棟（42 戶）</option>
+            <option value="C 棟" data-total="42">C 棟（42 戶）</option>
+            <option value="A 棟 12 樓之 3" data-total="1">單戶：A 棟 12 樓之 3 王媽媽</option>
+          </select>
+          <p class="cond-preview" id="cond-preview">已篩選全社區 128 戶，送出前先確認戶數；收件戶看不到其他人。</p>
+          <label class="f">通知方式</label>
+          <div class="seg" id="bc-method" role="group" aria-label="通知方式">
+            <button type="button" data-m="文字公告" aria-pressed="true">文字公告</button>
+            <button type="button" data-m="語音播報" aria-pressed="false">語音播報</button>
+            <button type="button" data-m="簡訊備援" aria-pressed="false" data-feat="sms">簡訊備援（選配）</button>
+          </div>
+          <label class="f">常用範本（點了自動填好）</label>
+          <div class="tpl" id="bc-templates">
+            <button type="button" data-t="0">停水停電</button>
+            <button type="button" data-t="1">繳費提醒</button>
+            <button type="button" data-t="2">包裹通知</button>
+            <button type="button" data-t="3">區權會通知</button>
+          </div>
+          <label class="f" for="bc-title">標題</label>
+          <input class="inp" id="bc-title" placeholder="例如：明天上午停水通知">
+          <label class="f" for="bc-body">內容</label>
+          <textarea class="inp" id="bc-body" placeholder="輸入要通知住戶的內容…"></textarea>
+          <div class="send-row">
+            <button type="button" class="btn primary" id="bc-send"><svg class="ic"><use href="#i-send"/></svg>送出通知</button>
+          </div>
+          <p class="sub" style="margin:12px 0 0">送出後切到「住戶」身分就能看到公告；已讀數字會即時增加（模擬）。</p>
+        </div>
+
+        <div class="card" id="sms-card">
+          <h2><svg class="ic"><use href="#i-msg"/></svg>單戶訊息通知</h2>
+          <p class="sub">只通知一戶時用這裡，走 App 內訊息。從名冊點該戶的「訊息通知」，收件戶會自動帶入，不用再選；簡訊只是選配備援，不是核心功能。</p>
+          <div class="target-box" id="sms-target"></div>
+          <label class="f" for="sms-unit">收件戶別（已自動帶入，可更換）</label>
+          <select class="inp" id="sms-unit" aria-label="訊息收件戶別"></select>
+          <label class="f">常用訊息（點了自動填好）</label>
+          <div class="tpl" id="sms-templates">
+            <button type="button" data-s="0">包裹待領</button>
+            <button type="button" data-s="1">訪客在門口</button>
+            <button type="button" data-s="2">請聯絡管理室</button>
+          </div>
+          <label class="f" for="sms-body">訊息內容</label>
+          <textarea class="inp" id="sms-body" placeholder="輸入要傳給這一戶的訊息…"></textarea>
+          <div class="send-row">
+            <button type="button" class="btn primary" id="sms-send"><svg class="ic"><use href="#i-send"/></svg>傳送訊息</button>
+          </div>
+        </div>
+
+        <div class="card" id="package-card">
+          <h2><svg class="ic"><use href="#i-box"/></svg>包裹通知</h2>
+          <p class="sub">包裹到警衛室，登錄後自動通知該戶來領，不用一戶一戶打電話。從名冊點該戶的「包裹」，戶別會自動帶入。</p>
+          <div class="target-box" id="pkg-target"></div>
+          <form class="mini-form" id="pkg-form">
+            <select class="inp" id="pkg-unit" aria-label="包裹戶別（已自動帶入，可更換）"></select>
+            <select class="inp" id="pkg-carrier" aria-label="包裹來源">
+              <option>蝦皮包裹</option><option>黑貓宅急便</option><option>郵局掛號</option>
+              <option>momo 包裹</option><option>新竹物流</option><option>其他</option>
+            </select>
+            <input class="inp full" id="pkg-note" placeholder="其他內容／備註（選填）：例如冷藏、易碎、放警衛室左邊櫃" aria-label="包裹其他內容或備註">
+            <button type="submit" class="btn primary full"><svg class="ic"><use href="#i-bell"/></svg>登錄並通知住戶</button>
+          </form>
+          <div id="admin-packages"></div>
+        </div>
+
+        <div class="card" id="visitor-card">
+          <h2><svg class="ic"><use href="#i-door"/></svg>訪客登記</h2>
+          <p class="sub">訪客到大門先登記，系統通知住戶視訊確認，住戶放行才開門。從名冊點該戶的「訪客」，拜訪戶別會自動帶入。</p>
+          <div class="target-box" id="vis-target"></div>
+          <form class="mini-form" id="visitor-form">
+            <input class="inp" id="vis-name" placeholder="訪客姓名，例如：李先生" aria-label="訪客姓名">
+            <select class="inp" id="vis-unit" aria-label="拜訪戶別（已自動帶入，可更換）"></select>
+            <select class="inp full" id="vis-purpose" aria-label="來訪事由">
+              <option>訪友</option><option>送餐／外送</option><option>維修師傅</option>
+              <option>家教／課程</option><option>其他</option>
+            </select>
+            <input class="inp full" id="vis-note" placeholder="其他內容／備註（選填）：例如送貨、修冷氣、預計停留 30 分鐘" aria-label="訪客其他內容或備註">
+            <button type="submit" class="btn primary full"><svg class="ic"><use href="#i-check"/></svg>登記訪客</button>
+          </form>
+          <div id="admin-visitors"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 住戶手機 ================= -->
+  <section class="view" id="view-resident" aria-label="住戶手機端">
+    <div class="phone-zone">
+      <div class="phone" aria-label="住戶手機畫面示範">
+        <div class="phone-head">
+          <div class="comm">陽光社區 · 住戶端</div>
+          <div class="myunit">A 棟 12 樓之 3</div>
+          <div class="myname">王媽媽，您好</div>
+        </div>
+
+        <div class="phone-body">
+          <!-- 首頁 -->
+          <div class="panel active" id="panel-home">
+            <div class="feat-note">本社區尚未開通語音／影像通話，請用訊息聯絡管理室（Admin 後台可加購開通）。</div>
+            <div class="big-actions">
+              <button type="button" class="big-btn" id="res-video" data-feat="video">
+                <svg class="ic"><use href="#i-video"/></svg>視訊管理室<small>看得到警衛的臉</small>
+              </button>
+              <button type="button" class="big-btn voice" id="res-voice" data-feat="voice">
+                <svg class="ic"><use href="#i-phone"/></svg>語音管理室<small>一按就撥通</small>
+              </button>
+            </div>
+            <button type="button" class="sos" id="res-sos">
+              <svg class="ic"><use href="#i-alert"/></svg>緊急求助
+            </button>
+            <h3 class="sec"><svg class="ic"><use href="#i-bell"/></svg>最新公告</h3>
+            <div id="home-notice"></div>
+            <h3 class="sec"><svg class="ic"><use href="#i-box"/></svg>我的包裹</h3>
+            <div id="home-packages"></div>
+            <h3 class="sec"><svg class="ic"><use href="#i-home"/></svg>常用服務</h3>
+            <div class="quick">
+              <button type="button" data-goto="panel-service"><svg class="ic"><use href="#i-wrench"/></svg>我要報修</button>
+              <button type="button" data-goto="panel-service"><svg class="ic"><use href="#i-cal"/></svg>預約設施</button>
+              <button type="button" id="res-visitor-demo"><svg class="ic"><use href="#i-door"/></svg>訪客確認</button>
+              <button type="button" data-goto="panel-notices"><svg class="ic"><use href="#i-msg"/></svg>全部公告</button>
+            </div>
+          </div>
+
+          <!-- 公告 -->
+          <div class="panel" id="panel-notices">
+            <h3 class="sec" style="margin-top:2px"><svg class="ic"><use href="#i-bell"/></svg>社區公告</h3>
+            <p style="color:var(--muted);margin:0 0 14px;font-size:1.02rem">點公告看完，管理室就知道您收到了。語音播報公告可以按播放用聽的。</p>
+            <div id="resident-notices"></div>
+          </div>
+
+          <!-- 包裹 -->
+          <div class="panel" id="panel-packages">
+            <h3 class="sec" style="margin-top:2px"><svg class="ic"><use href="#i-box"/></svg>包裹查詢</h3>
+            <p style="color:var(--muted);margin:0 0 14px;font-size:1.02rem">到警衛室出示取件碼就能領，不用帶證件翻半天。</p>
+            <div id="resident-packages"></div>
+          </div>
+
+          <!-- 服務 -->
+          <div class="panel" id="panel-service">
+            <h3 class="sec" style="margin-top:2px"><svg class="ic"><use href="#i-wrench"/></svg>我要報修</h3>
+            <div id="repair-done"></div>
+            <form id="repair-form">
+              <label class="f" for="repair-type">壞掉的是什麼？</label>
+              <select class="inp" id="repair-type">
+                <option>水電／漏水</option><option>電梯</option><option>門禁／對講機</option>
+                <option>公共照明</option><option>其他</option>
+              </select>
+              <label class="f" for="repair-desc">簡單說明</label>
+              <textarea class="inp" id="repair-desc" placeholder="例如：廚房水龍頭一直滴水"></textarea>
+              <div class="send-row"><button type="submit" class="btn primary" style="font-size:1.1rem;min-height:56px">送出報修</button></div>
+            </form>
+
+            <h3 class="sec"><svg class="ic"><use href="#i-cal"/></svg>預約公共設施</h3>
+            <div id="reserve-done"></div>
+            <form id="reserve-form">
+              <label class="f">想用哪個設施？</label>
+              <div class="facility" id="facility-pick">
+                <button type="button" aria-pressed="true">健身房</button>
+                <button type="button" aria-pressed="false">交誼廳</button>
+                <button type="button" aria-pressed="false">KTV 室</button>
+                <button type="button" aria-pressed="false">兒童遊戲室</button>
+              </div>
+              <label class="f" for="reserve-time">時間</label>
+              <select class="inp" id="reserve-time">
+                <option>今天 19:00–20:00</option><option>今天 20:00–21:00</option>
+                <option>明天 09:00–10:00</option><option>明天 15:00–16:00</option>
+                <option>明天 19:00–20:00</option>
+              </select>
+              <div class="send-row"><button type="submit" class="btn primary" style="font-size:1.1rem;min-height:56px">確認預約</button></div>
+            </form>
+          </div>
+        </div>
+
+        <nav class="phone-nav" aria-label="住戶端功能">
+          <button type="button" data-panel="panel-home" aria-selected="true"><svg class="ic"><use href="#i-home"/></svg>首頁</button>
+          <button type="button" data-panel="panel-notices" aria-selected="false"><svg class="ic"><use href="#i-bell"/></svg>公告<span class="nav-badge" id="notice-badge" hidden>0</span></button>
+          <button type="button" data-panel="panel-packages" aria-selected="false"><svg class="ic"><use href="#i-box"/></svg>包裹<span class="nav-badge" id="pkg-badge" hidden>0</span></button>
+          <button type="button" data-panel="panel-service" aria-selected="false"><svg class="ic"><use href="#i-wrench"/></svg>服務</button>
+        </nav>
+      </div>
+
+      <div class="elder-note">
+        <h2>住戶端這樣設計，老人也敢用</h2>
+        <ul>
+          <li><strong>首次簡易登入後綁定戶別</strong>（老人可用 QR Code 登入，一戶可綁多位會員），之後打開就顯示自己的戶別，不用每次記帳號密碼。</li>
+          <li><strong>一鍵回撥管理室</strong>：視訊、語音兩個大按鈕，不用翻通訊錄、不用加 LINE 好友。</li>
+          <li><strong>緊急求助獨立一顆紅按鈕</strong>，按下去警衛室立刻收到，畫面直接顯示是哪一戶。</li>
+          <li><strong>公告可以用聽的</strong>：語音播報公告按播放就唸出來，眼睛不好也收得到通知。</li>
+          <li><strong>包裹、報修、預約都在同一支手機</strong>，不用再跑管理室填紙本。</li>
+        </ul>
+        <p style="color:var(--muted)">真通話測法：一支手機按「視訊管理室」建立房間拿到代碼，另一支手機在頁面上方「加入通話」輸入代碼，就能真的視訊。只有一支手機時，按「模擬對方接聽」也能走完整個通話畫面。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 賣點 ================= -->
+  <section class="sell" aria-label="給管理員的賣點">
+    <h2>為什麼社區需要它，而不是繼續用 LINE？</h2>
+    <p class="lead">LINE 是給朋友聊天的；社區要的是「每一戶都找得到、通知有沒有收到看得見」。這套系統賣給管理員的，是省下每天打電話、貼公告、追包裹的時間。</p>
+    <div class="sell-grid">
+      <div class="sell-card">
+        <svg class="ic"><use href="#i-users"/></svg>
+        <h3>用戶別找人，不用加好友</h3>
+        <p>住戶換手機、沒加好友、封鎖官方帳號都沒關係，名冊以戶別為準，管理員隨時找得到人。</p>
+      </div>
+      <div class="sell-card">
+        <svg class="ic"><use href="#i-eye"/></svg>
+        <h3>公告已讀回條</h3>
+        <p>停水、繳費、區權會通知送出後，多少戶已讀一目了然，沒讀的再用簡訊或語音補通知。</p>
+      </div>
+      <div class="sell-card">
+        <svg class="ic"><use href="#i-box"/></svg>
+        <h3>包裹不用一戶一戶打電話</h3>
+        <p>登錄包裹自動通知該戶並給取件碼，警衛室不用守著電話，住戶也不用一直來問。</p>
+      </div>
+      <div class="sell-card">
+        <svg class="ic"><use href="#i-phone"/></svg>
+        <h3>老人大字好用</h3>
+        <p>大字、大按鈕、一鍵回撥與緊急求助，長輩不用學 LINE，社區長者照顧也多一層保障。</p>
+      </div>
+      <div class="sell-card">
+        <svg class="ic"><use href="#i-msg"/></svg>
+        <h3>簡訊備援是選配，不是核心</h3>
+        <p>核心是 App 內訊息；重要通知在住戶沒開 App 時，可加購簡訊與語音播報補送，不會漏掉停水停電。</p>
+      </div>
+      <div class="sell-card">
+        <svg class="ic"><use href="#i-door"/></svg>
+        <h3>訪客視訊確認再放行</h3>
+        <p>訪客在大門登記，住戶在手機看畫面決定放行或拒絕，門禁紀錄自動留存，社區更安全。</p>
+      </div>
+    </div>
+
+    <div class="compare">
+      <table>
+        <thead><tr><th>比較項目</th><th>這套社區系統</th><th>用 LINE 群組／官方帳號</th></tr></thead>
+        <tbody>
+          <tr><th>找住戶</th><td class="yes" data-l="這套系統">用戶別直接撥打，不用好友、不用電話</td><td class="no" data-l="LINE">要先加好友或知道私人電話</td></tr>
+          <tr><th>公告已讀</th><td class="yes" data-l="這套系統">每戶已讀／未讀看得見，可補通知</td><td class="no" data-l="LINE">群組已讀人數看不出是哪幾戶</td></tr>
+          <tr><th>包裹通知</th><td class="yes" data-l="這套系統">登錄自動通知＋取件碼＋領取紀錄</td><td class="no" data-l="LINE">逐戶傳訊息或打電話，容易漏</td></tr>
+          <tr><th>訪客放行</th><td class="yes" data-l="這套系統">住戶視訊確認，登記與放行留紀錄</td><td class="no" data-l="LINE">警衛打電話問住戶，口頭確認</td></tr>
+          <tr><th>長輩操作</th><td class="yes" data-l="這套系統">大字大按鈕，一鍵回撥與求助</td><td class="no" data-l="LINE">介面複雜，長輩常找不到功能</td></tr>
+          <tr><th>沒開 App</th><td class="yes" data-l="這套系統">簡訊與語音播報備援</td><td class="no" data-l="LINE">沒開 LINE 就完全收不到</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="next-steps">
+      <h3>接下來三步</h3>
+      <ol>
+        <li><strong>先展示試用版</strong>（就是這一頁）：拿給管理員實際點過，確認功能方向對不對。</li>
+        <li><strong>研究競品與定價</strong>：看市面社區管理系統怎麼收費（多半依戶數月租），定出出租方案。</li>
+        <li><strong>正式版開發</strong>：這個樣本的通話已用 WebRTC 真連線；正式版加上雲端資料庫、手機 App 推播來電、住戶綁定與警衛室平板。</li>
+      </ol>
+    </div>
+    <p class="foot-note">陽光社區與所有住戶、包裹、訪客資料皆為範例；訊息為本機樣本（正式版存雲端資料庫），語音／視訊為真 WebRTC 通話，兩邊需開著頁面，正式版 App 才能跳來電提醒。</p>
+  </section>
+</div>
+
+<!-- 通話畫面 -->
+<div class="overlay" id="call-overlay" role="dialog" aria-modal="true" aria-label="通話畫面">
+  <div class="call-screen">
+    <span class="call-persp" id="call-persp">住戶手機畫面</span>
+    <div class="call-stage" id="call-stage">
+      <svg class="scene" viewBox="0 0 430 150" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="20" y="40" width="70" height="110" fill="#ffffff"/>
+        <rect x="110" y="10" width="90" height="140" fill="#ffffff"/>
+        <rect x="220" y="55" width="60" height="95" fill="#ffffff"/>
+        <rect x="300" y="25" width="85" height="125" fill="#ffffff"/>
+      </svg>
+      <video class="remote" id="remote-video" autoplay playsinline hidden></video>
+      <div class="pip" id="call-pip" hidden>
+        <video id="local-video" autoplay playsinline muted hidden></video>
+        <div class="pa" id="pip-avatar">我</div>
+        <div id="pip-label">我的畫面</div>
+      </div>
+      <div class="big-avatar" id="call-avatar">管</div>
+      <div class="call-name" id="call-name">管理室</div>
+      <div class="call-sub" id="call-sub">來電中…</div>
+      <div class="call-timer" id="call-timer" hidden>00:00</div>
+    </div>
+    <div class="call-info" id="call-info"></div>
+    <div class="call-controls" id="call-controls"></div>
+    <button type="button" class="call-return" id="call-return" hidden>返回原畫面</button>
+  </div>
+</div>
+
+<!-- 訪客確認 -->
+<div class="overlay" id="visitor-overlay" role="dialog" aria-modal="true" aria-label="訪客來訪確認">
+  <div class="modal-card">
+    <div class="visitor-stage">
+      <span class="call-persp">住戶手機畫面</span>
+      <div class="big-avatar ring-pulse" id="visitor-avatar">李</div>
+      <div class="call-name" id="visitor-name">李先生</div>
+      <div class="call-sub" id="visitor-sub">在大門口 · 訪友</div>
+    </div>
+    <div class="modal-body">
+      <h3>有訪客要找您</h3>
+      <p id="visitor-desc">警衛室已登記訪客，請確認是否放行。也可以先視訊跟訪客說話再決定。</p>
+      <div class="modal-btns">
+        <button type="button" class="btn danger" id="visitor-deny"><svg class="ic"><use href="#i-x"/></svg>拒絕</button>
+        <button type="button" class="btn go" id="visitor-allow"><svg class="ic"><use href="#i-check"/></svg>放行</button>
+      </div>
+      <div class="send-row">
+        <button type="button" class="btn" id="visitor-video" data-feat="video"><svg class="ic"><use href="#i-video"/></svg>先視訊跟訪客說話</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 緊急求助確認 -->
+<div class="overlay" id="sos-overlay" role="dialog" aria-modal="true" aria-label="緊急求助確認">
+  <div class="modal-card">
+    <div class="modal-body" style="padding-top:28px">
+      <h3 style="color:var(--red)"><svg class="ic"><use href="#i-alert"/></svg> 緊急求助</h3>
+      <p>按下「立即求助」後，警衛室會馬上收到通知，並看到您是 <strong>A 棟 12 樓之 3</strong>，同時撥通語音通話。</p>
+      <div class="modal-btns">
+        <button type="button" class="btn" id="sos-cancel">取消</button>
+        <button type="button" class="btn sos-go" id="sos-confirm">立即求助</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button type="button" class="back-roster" id="back-roster" aria-label="回到住戶名冊" aria-hidden="true" tabindex="-1"><svg class="ic"><use href="#i-arrow-up"/></svg>回名冊</button>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var DEMO_UNIT = "A 棟 12 樓之 3";
+  var DEMO_NAME = "王媽媽";
+
+  var households = [
+    {unit:DEMO_UNIT, building:"A", name:DEMO_NAME, online:true, demo:true},
+    {unit:"A 棟 8 樓之 1", building:"A", name:"陳先生", online:true},
+    {unit:"A 棟 5 樓之 2", building:"A", name:"林小姐", online:false},
+    {unit:"A 棟 16 樓之 3", building:"A", name:"周先生", online:true},
+    {unit:"B 棟 3 樓之 1", building:"B", name:"張伯伯", online:true},
+    {unit:"B 棟 10 樓之 2", building:"B", name:"黃太太", online:true},
+    {unit:"B 棟 7 樓之 3", building:"B", name:"吳先生", online:false},
+    {unit:"C 棟 2 樓之 1", building:"C", name:"蔡奶奶", online:true},
+    {unit:"C 棟 15 樓之 2", building:"C", name:"劉小姐", online:true},
+    {unit:"C 棟 9 樓之 1", building:"C", name:"鄭先生", online:false}
+  ];
+
+  var announcements = [
+    {id:1, title:"電梯保養通知", body:"A 棟電梯明天（週日）上午 9 點到 11 點保養，請住戶改走樓梯或使用 B 棟電梯，造成不便敬請見諒。",
+     scope:"A 棟", method:"文字公告", time:"今天 09:12", total:44, delivered:44, read:38, residentRead:true},
+    {id:2, title:"12 月管理費繳費提醒", body:"本月管理費繳費期限到 12 月 25 日，可至管理室繳納或使用轉帳，逾期將加收滯納金。",
+     scope:"全社區", method:"文字公告", time:"昨天 18:30", total:128, delivered:128, read:104, residentRead:true},
+    {id:3, title:"地下停車場清洗", body:"本週六凌晨 1 點到 5 點清洗 B1 停車場，請車主先將愛車移至 B2，謝謝配合。",
+     scope:"全社區", method:"簡訊備援", time:"昨天 10:05", total:128, delivered:128, read:97, residentRead:false}
+  ];
+
+  var packages = [
+    {id:1, unit:DEMO_UNIT, name:DEMO_NAME, carrier:"蝦皮包裹", code:"4821", time:"今天 13:40", status:"待領取"},
+    {id:2, unit:"B 棟 3 樓之 1", name:"張伯伯", carrier:"黑貓宅急便", code:"7315", time:"今天 11:20", status:"待領取"},
+    {id:3, unit:"C 棟 2 樓之 1", name:"蔡奶奶", carrier:"郵局掛號", code:"2098", time:"昨天 16:05", status:"待領取"},
+    {id:4, unit:DEMO_UNIT, name:DEMO_NAME, carrier:"momo 包裹", code:"5560", time:"昨天 10:12", status:"已領取"}
+  ];
+
+  var visitors = [
+    {id:1, name:"李先生", unit:DEMO_UNIT, purpose:"訪友", time:"今天 14:20", status:"待住戶確認"},
+    {id:2, name:"外送員", unit:"B 棟 10 樓之 2", purpose:"送餐／外送", time:"今天 12:05", status:"已放行"},
+    {id:3, name:"冷氣維修師傅", unit:"C 棟 15 樓之 2", purpose:"維修師傅", time:"今天 10:30", status:"已離開"}
+  ];
+
+  var callLog = [
+    {text:"管理室 → B 棟 3 樓之 1 張伯伯（語音）", meta:"今天 11:02 · 通話 1 分 24 秒"},
+    {text:"C 棟 2 樓之 1 蔡奶奶 → 管理室（視訊）", meta:"今天 09:47 · 通話 3 分 05 秒"}
+  ];
+
+  var nextId = 100;
+  var buildingFilter = "all";
+  var bcMethod = "文字公告";
+  var facility = "健身房";
+  var currentVisitorId = 1;
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function nowTime(){
+    var d = new Date();
+    return "今天 " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  }
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3400);
+  }
+
+  /* ---------- per-household quick actions ---------- */
+  function householdOf(unit){
+    return households.filter(function(h){ return h.unit === unit; })[0] || null;
+  }
+  var targetDefs = {
+    pkg: {select:"pkg-unit", box:"pkg-target", card:"package-card", focus:"pkg-carrier", label:"包裹收件戶"},
+    visitor: {select:"vis-unit", box:"vis-target", card:"visitor-card", focus:"vis-name", label:"訪客拜訪戶"},
+    sms: {select:"sms-unit", box:"sms-target", card:"sms-card", focus:"sms-body", label:"訊息收件戶"}
+  };
+  function renderTarget(kind){
+    var d = targetDefs[kind];
+    var unit = $(d.select).value;
+    var h = unit ? householdOf(unit) : null;
+    var box = $(d.box);
+    box.classList.toggle("empty", !h);
+    box.innerHTML = '<div class="t-main"><div class="t-label">' + d.label + '（已自動帶入）</div>' +
+      '<div class="t-value">' + (h ? esc(h.unit) + " " + esc(h.name)
+        : "尚未選擇戶別，請回名冊點快捷按鈕，或用下方選單選擇") + '</div></div>' +
+      (h ? '<button type="button" class="t-clear" data-clear-target="' + kind + '">清除</button>' : "");
+  }
+  function jumpToCard(cardId, focusId){
+    var card = $(cardId);
+    card.scrollIntoView({behavior:"smooth", block:"start"});
+    card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+    if (focusId){
+      setTimeout(function(){
+        var el = $(focusId);
+        if (el) el.focus({preventScroll:true});
+      }, 550);
+    }
+  }
+  function setTarget(kind, unit, jump){
+    var d = targetDefs[kind];
+    $(d.select).value = unit || "";
+    renderTarget(kind);
+    if (jump) jumpToCard(d.card, d.focus);
+  }
+  Object.keys(targetDefs).forEach(function(kind){
+    document.addEventListener("click", function(e){
+      var btn = e.target.closest("button[data-clear-target='" + kind + "']");
+      if (btn) setTarget(kind, "", false);
+    });
+  });
+
+  /* ---------- member role switch ---------- */
+  var currentRole = "admin"; /* ops | admin | resident */
+  var features = {voice:true, video:true, chat:true, sms:false};
+  function mySide(){ return currentRole === "resident" ? "resident" : "manager"; }
+  function myIdentity(){
+    if (currentRole === "ops") return "Admin（Lan）· 營運後台";
+    if (currentRole === "resident") return DEMO_UNIT + " " + DEMO_NAME;
+    return "主管者／管理員（管理室）";
+  }
+  function switchView(which, scroll){
+    currentRole = which;
+    $("view-ops").classList.toggle("active", which === "ops");
+    $("view-admin").classList.toggle("active", which === "admin");
+    $("view-resident").classList.toggle("active", which === "resident");
+    $("tab-ops").setAttribute("aria-selected", which === "ops" ? "true" : "false");
+    $("tab-admin").setAttribute("aria-selected", which === "admin" ? "true" : "false");
+    $("tab-resident").setAttribute("aria-selected", which === "resident" ? "true" : "false");
+    $("chat-identity").textContent = "目前身分：" + myIdentity();
+    if (typeof renderChat === "function") renderChat();
+    updateBackBtn();
+    if (scroll !== false){
+      var sw = document.querySelector(".switcher");
+      window.scrollTo({top: sw.offsetTop - 8, behavior:"smooth"});
+    }
+  }
+  $("tab-ops").addEventListener("click", function(){ switchView("ops"); });
+  $("tab-admin").addEventListener("click", function(){ switchView("admin"); });
+  $("tab-resident").addEventListener("click", function(){ switchView("resident"); });
+
+  /* ---------- roster ---------- */
+  function renderRoster(){
+    var q = $("roster-search").value.trim();
+    var list = households.filter(function(h){
+      if (buildingFilter !== "all" && h.building !== buildingFilter) return false;
+      if (q && h.unit.indexOf(q) === -1 && h.name.indexOf(q) === -1) return false;
+      return true;
+    });
+    if (!list.length){
+      $("roster").innerHTML = '<div class="empty">找不到符合的住戶，換個關鍵字試試。</div>';
+      return;
+    }
+    $("roster").innerHTML = list.map(function(h){
+      var cls = h.building === "B" ? "avatar b" : h.building === "C" ? "avatar c" : "avatar";
+      return '<div class="house' + (h.demo ? " demo" : "") + '">' +
+        '<div class="house-top">' +
+        '<div class="' + cls + '">' + esc(h.name.charAt(0)) + '</div>' +
+        '<div class="who"><div class="unit">' + esc(h.unit) +
+          (h.demo ? '<span class="demo-tag">住戶端示範戶</span>' : "") + '</div>' +
+          '<div class="name">' + esc(h.name) + '</div></div>' +
+        '<span class="status"><span class="dot' + (h.online ? " on" : "") + '"></span>' +
+          (h.online ? "在線" : "離線") + '</span>' +
+        '<div class="call-btns">' +
+          '<button type="button" class="btn small" data-feat="voice" data-call="voice" data-unit="' + esc(h.unit) + '" data-name="' + esc(h.name) + '">' +
+            '<svg class="ic sm"><use href="#i-phone"/></svg>語音</button>' +
+          '<button type="button" class="btn small primary" data-feat="video" data-call="video" data-unit="' + esc(h.unit) + '" data-name="' + esc(h.name) + '">' +
+            '<svg class="ic sm"><use href="#i-video"/></svg>視訊</button>' +
+        '</div></div>' +
+        '<div class="house-actions">' +
+          '<button type="button" class="quick-btn" data-quick="pkg" data-unit="' + esc(h.unit) + '" aria-label="為 ' + esc(h.unit) + ' ' + esc(h.name) + ' 登錄包裹">' +
+            '<svg class="ic sm"><use href="#i-box"/></svg>包裹</button>' +
+          '<button type="button" class="quick-btn" data-quick="visitor" data-unit="' + esc(h.unit) + '" aria-label="為 ' + esc(h.unit) + ' ' + esc(h.name) + ' 登記訪客">' +
+            '<svg class="ic sm"><use href="#i-door"/></svg>訪客</button>' +
+          '<button type="button" class="quick-btn" data-quick="sms" data-unit="' + esc(h.unit) + '" aria-label="傳訊息通知給 ' + esc(h.unit) + ' ' + esc(h.name) + '">' +
+            '<svg class="ic sm"><use href="#i-msg"/></svg>訊息通知</button>' +
+        '</div></div>';
+    }).join("");
+  }
+  $("roster-search").addEventListener("input", renderRoster);
+  $("building-chips").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-b]"); if (!btn) return;
+    buildingFilter = btn.getAttribute("data-b");
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+    });
+    renderRoster();
+  });
+  $("roster").addEventListener("click", function(e){
+    var quick = e.target.closest("button[data-quick]");
+    if (quick){
+      var kind = quick.getAttribute("data-quick");
+      var unit = quick.getAttribute("data-unit");
+      var h = householdOf(unit);
+      setTarget(kind, unit, true);
+      toast("已帶入 " + unit + (h ? " " + h.name : "") +
+        (kind === "pkg" ? "，選包裹來源就能登錄" :
+         kind === "visitor" ? "，輸入訪客姓名就能登記" : "，輸入訊息就能傳送"));
+      return;
+    }
+    var btn = e.target.closest("button[data-call]"); if (!btn) return;
+    startCall({from:"admin", type:btn.getAttribute("data-call"),
+      unit:btn.getAttribute("data-unit"), name:btn.getAttribute("data-name")});
+  });
+
+  /* ---------- announcements ---------- */
+  function methodTag(m){
+    if (m === "語音播報") return '<span class="tag amber">語音播報</span>';
+    if (m === "簡訊備援") return '<span class="tag red">簡訊備援（選配）</span>';
+    if (m === "App 訊息") return '<span class="tag">App 訊息</span>';
+    return '<span class="tag">文字公告</span>';
+  }
+  function renderAnnouncements(){
+    $("admin-announcements").innerHTML = announcements.map(function(a){
+      var pct = a.total ? Math.round(a.read / a.total * 100) : 0;
+      return '<div class="item"><div class="top"><span class="title">' + esc(a.title) + '</span>' +
+        methodTag(a.method) + '<span class="tag grey">' + esc(a.scope) + '</span>' +
+        '<span class="meta">' + esc(a.time) + '</span></div>' +
+        '<p>' + esc(a.body) + '</p>' +
+        '<div class="readbar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="readstat">已送達 ' + a.delivered + '／' + a.total + ' 戶 · 已讀 ' + a.read + ' 戶（' + pct + '%）</div></div>';
+    }).join("");
+
+    var noticeHtml = function(a){
+      return '<button type="button" class="notice' + (a.residentRead ? "" : " unread") + '" data-notice="' + a.id + '">' +
+        '<span class="nt">' + esc(a.title) + methodTag(a.method) +
+        (a.residentRead ? "" : '<span class="tag red">未讀</span>') + '</span>' +
+        '<span class="nb" style="display:block">' + esc(a.body) + '</span>' +
+        '<span class="nm" style="display:block">' + esc(a.time) + ' · 管理室發布' +
+        (a.method === "語音播報" ? ' · 點我播放語音' : a.residentRead ? ' · 已讀' : ' · 點我標記已讀') + '</span></button>';
+    };
+    var visible = announcements.filter(function(a){ return a.residentVisible !== false; });
+    $("resident-notices").innerHTML = visible.length ? visible.map(noticeHtml).join("") : '<p>目前沒有公告。</p>';
+    $("home-notice").innerHTML = visible.length ? noticeHtml(visible[0]) : '<p>目前沒有公告。</p>';
+    var unread = visible.filter(function(a){ return !a.residentRead; }).length;
+    var badge = $("notice-badge");
+    badge.hidden = unread === 0; badge.textContent = unread;
+  }
+  function onNoticeClick(e){
+    var btn = e.target.closest("button[data-notice]"); if (!btn) return;
+    var a = announcements.filter(function(x){ return x.id === Number(btn.getAttribute("data-notice")); })[0];
+    if (!a) return;
+    if (!a.residentRead){
+      a.residentRead = true;
+      if (a.read < a.total) a.read += 1;
+      toast("已標記已讀，管理室看得到您收到公告了");
+    }
+    if (a.method === "語音播報" && window.speechSynthesis){
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(a.title + "。" + a.body);
+      u.lang = "zh-TW"; u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+      toast("正在播放語音播報…");
+    }
+    renderAnnouncements();
+  }
+  $("resident-notices").addEventListener("click", onNoticeClick);
+  $("home-notice").addEventListener("click", onNoticeClick);
+
+  /* ---------- broadcast ---------- */
+  var templates = [
+    {title:"停水通知", body:"明天（週日）上午 9 點到下午 1 點，自來水公司施工停水，請住戶提前儲水，恢復供水後先放水排氣再使用。"},
+    {title:"管理費繳費提醒", body:"本月管理費繳費期限將至，請尚未繳納的住戶至管理室繳納或轉帳，謝謝配合。"},
+    {title:"包裹領取通知", body:"警衛室有多件包裹待領，請收到通知的住戶攜帶取件碼至警衛室領取，避免包裹堆積。"},
+    {title:"區分所有權人會議通知", body:"本年度區權會訂於本週六上午 10 點在交誼廳舉行，請各戶派代表參加，無法出席者請填寫委託書交管理室。"}
+  ];
+  $("bc-templates").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-t]"); if (!btn) return;
+    var t = templates[Number(btn.getAttribute("data-t"))];
+    $("bc-title").value = t.title; $("bc-body").value = t.body;
+    toast("已填入「" + t.title + "」範本，可再修改內容");
+  });
+  $("bc-method").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-m]"); if (!btn) return;
+    bcMethod = btn.getAttribute("data-m");
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+    });
+  });
+  function updateCondPreview(){
+    var sel = $("bc-scope");
+    var total = sel.options[sel.selectedIndex].getAttribute("data-total");
+    $("cond-preview").textContent = "已篩選「" + sel.value + "」共 " + total +
+      " 戶，送出前先確認戶數；收件戶看不到其他人，名單不會外露。";
+    Array.prototype.forEach.call($("cond-chips").querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-cond") === sel.value ? "true" : "false");
+    });
+  }
+  $("cond-chips").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-cond]"); if (!btn) return;
+    $("bc-scope").value = btn.getAttribute("data-cond");
+    updateCondPreview();
+    toast("已用條件篩選：" + btn.textContent.trim() + "，確認戶數後再送出");
+  });
+  $("bc-scope").addEventListener("change", updateCondPreview);
+  $("bc-send").addEventListener("click", function(){
+    var title = $("bc-title").value.trim();
+    var body = $("bc-body").value.trim();
+    if (!title || !body){ toast("請先填標題和內容，或點一個範本自動填好"); return; }
+    var sel = $("bc-scope");
+    var total = Number(sel.options[sel.selectedIndex].getAttribute("data-total"));
+    var a = {id:nextId++, title:title, body:body, scope:sel.value, method:bcMethod,
+      time:nowTime(), total:total, delivered:total,
+      residentVisible: sel.value === "全社區" || sel.value === "A 棟" || sel.value === DEMO_UNIT,
+      read: total === 1 ? 0 : Math.max(1, Math.round(total * 0.12)), residentRead:false};
+    announcements.unshift(a);
+    renderAnnouncements();
+    if (a.residentVisible) pushMessage(convById("notice"), "system", "【" + title + "】" + body);
+    toast("通知已送出：" + sel.value + "（" + bcMethod + "），切到住戶身分看公告");
+    var cap = Math.round(total * 0.86);
+    var iv = setInterval(function(){
+      if (a.read >= cap){ clearInterval(iv); return; }
+      a.read += Math.max(1, Math.round(total * 0.07));
+      if (a.read > cap) a.read = cap;
+      renderAnnouncements();
+    }, 1400);
+  });
+
+  /* ---------- single-household SMS ---------- */
+  var smsTemplates = [
+    "您好，警衛室有您的包裹待領，請攜帶取件碼至警衛室領取，謝謝。",
+    "您好，有訪客在大門口找您，請至住戶 App 確認是否放行，或回撥管理室。",
+    "您好，管理室有事情想跟您確認，請回撥管理室或至警衛室一趟，謝謝。"
+  ];
+  $("sms-templates").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-s]"); if (!btn) return;
+    $("sms-body").value = smsTemplates[Number(btn.getAttribute("data-s"))];
+    $("sms-body").focus({preventScroll:true});
+  });
+  $("sms-send").addEventListener("click", function(){
+    var unit = $("sms-unit").value;
+    var h = unit ? householdOf(unit) : null;
+    if (!h){
+      toast("請先選擇收件戶別，或回名冊點該戶的「訊息通知」");
+      jumpToCard("sms-card", "sms-unit");
+      return;
+    }
+    var body = $("sms-body").value.trim();
+    if (!body){ toast("請先輸入訊息內容，或點一個常用訊息"); $("sms-body").focus({preventScroll:true}); return; }
+    announcements.unshift({id:nextId++, title:"管理室訊息通知", body:body,
+      scope:h.unit + " " + h.name, method:"App 訊息", time:nowTime(),
+      total:1, delivered:1, read:0, residentRead:false,
+      residentVisible: h.unit === DEMO_UNIT});
+    renderAnnouncements();
+    if (h.unit === DEMO_UNIT) pushMessage(convById("mgmt"), "manager", body);
+    showBackBtn();
+    $("sms-body").value = "";
+    toast("訊息已傳送給 " + h.unit + " " + h.name +
+      (h.unit === DEMO_UNIT ? "，切到住戶身分在訊息裡就能看到" : ""));
+  });
+
+  /* ---------- packages ---------- */
+  function renderPackages(){
+    var pending = packages.filter(function(p){ return p.status === "待領取"; });
+    $("stat-packages").textContent = pending.length;
+    $("admin-packages").innerHTML = packages.map(function(p){
+      return '<div class="item"><div class="top"><span class="title">' + esc(p.carrier) + '</span>' +
+        (p.status === "待領取" ? '<span class="tag amber">待領取</span>' : '<span class="tag grey">已領取</span>') +
+        '<span class="meta">' + esc(p.time) + '</span></div>' +
+        '<p>' + esc(p.unit) + ' ' + esc(p.name) + ' · 取件碼 ' + esc(p.code) + '</p>' +
+        (p.note ? '<p class="note-line"><b>備註：</b>' + esc(p.note) + '</p>' : "") +
+        (p.status === "待領取"
+          ? '<div class="row-btns"><button type="button" class="btn small" data-pickup="' + p.id + '">住戶已領取</button></div>' : "") +
+        '</div>';
+    }).join("");
+
+    var mine = packages.filter(function(p){ return p.unit === DEMO_UNIT; });
+    var minePending = mine.filter(function(p){ return p.status === "待領取"; });
+    var pkgHtml = function(p){
+      return '<div class="pkg"><svg class="ic"><use href="#i-box"/></svg><div>' +
+        '<div class="pt">' + esc(p.carrier) + (p.status === "已領取" ? '（已領取）' : "") + '</div>' +
+        '<div class="pm">' + esc(p.time) + ' 到警衛室</div>' +
+        (p.note ? '<div class="pnote">備註：' + esc(p.note) + '</div>' : "") + '</div>' +
+        (p.status === "待領取" ? '<div class="code"><span>取件碼</span><b>' + esc(p.code) + '</b></div>' : "") +
+        '</div>';
+    };
+    $("resident-packages").innerHTML = mine.length ? mine.map(pkgHtml).join("") : "<p>目前沒有包裹。</p>";
+    $("home-packages").innerHTML = minePending.length ? minePending.map(pkgHtml).join("")
+      : '<p style="color:var(--muted);font-size:1.05rem;margin:0">目前沒有待領包裹。</p>';
+    var badge = $("pkg-badge");
+    badge.hidden = minePending.length === 0; badge.textContent = minePending.length;
+  }
+  $("admin-packages").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-pickup]"); if (!btn) return;
+    var p = packages.filter(function(x){ return x.id === Number(btn.getAttribute("data-pickup")); })[0];
+    if (p){ p.status = "已領取"; renderPackages(); toast(p.unit + " 的包裹已標記領取"); }
+  });
+  $("pkg-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var unit = $("pkg-unit").value;
+    var h = households.filter(function(x){ return x.unit === unit; })[0];
+    if (!h){
+      toast("請先選擇包裹戶別，或回名冊點該戶的「包裹」");
+      jumpToCard("package-card", "pkg-unit");
+      return;
+    }
+    var code = String(Math.floor(1000 + Math.random() * 9000));
+    packages.unshift({id:nextId++, unit:unit, name:h ? h.name : "", carrier:$("pkg-carrier").value,
+      note:$("pkg-note").value.trim(), code:code, time:nowTime(), status:"待領取"});
+    if (unit === DEMO_UNIT) pushMessage(convById("parcel"), "system",
+      "您的" + $("pkg-carrier").value + "已到警衛室，取件碼 " + code + "，請至警衛室領取。");
+    $("pkg-note").value = "";
+    renderPackages();
+    showBackBtn();
+    toast("包裹已登錄，已通知 " + unit + "（取件碼 " + code + "）" +
+      (unit === DEMO_UNIT ? "，切到住戶身分看包裹" : ""));
+  });
+
+  /* ---------- visitors ---------- */
+  function visitorTag(s){
+    if (s === "已放行") return '<span class="tag">已放行</span>';
+    if (s === "已拒絕") return '<span class="tag red">已拒絕</span>';
+    if (s === "待住戶確認") return '<span class="tag amber">待住戶確認</span>';
+    return '<span class="tag grey">' + esc(s) + '</span>';
+  }
+  function renderVisitors(){
+    $("stat-visitors").textContent = visitors.length;
+    $("admin-visitors").innerHTML = visitors.map(function(v){
+      return '<div class="item"><div class="top"><span class="title">' + esc(v.name) + '</span>' +
+        visitorTag(v.status) + '<span class="meta">' + esc(v.time) + '</span></div>' +
+        '<p>拜訪 ' + esc(v.unit) + ' · ' + esc(v.purpose) + '</p>' +
+        (v.note ? '<p class="note-line"><b>備註：</b>' + esc(v.note) + '</p>' : "") +
+        (v.status === "待住戶確認"
+          ? '<div class="row-btns"><button type="button" class="btn small primary" data-notify-visitor="' + v.id + '">通知住戶確認</button></div>' : "") +
+        '</div>';
+    }).join("");
+  }
+  function openVisitorConfirm(v){
+    currentVisitorId = v.id;
+    $("visitor-avatar").textContent = v.name.charAt(0);
+    $("visitor-name").textContent = v.name;
+    $("visitor-sub").textContent = "在大門口 · " + v.purpose;
+    $("visitor-desc").textContent = "警衛室已登記訪客「" + v.name + "」（" + v.purpose +
+      "），要拜訪 " + v.unit + "。" + (v.note ? "備註：" + v.note + "。" : "") +
+      "請確認是否放行，也可以先視訊跟訪客說話再決定。";
+    $("visitor-overlay").classList.add("open");
+  }
+  $("admin-visitors").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-notify-visitor]"); if (!btn) return;
+    var v = visitors.filter(function(x){ return x.id === Number(btn.getAttribute("data-notify-visitor")); })[0];
+    if (!v) return;
+    if (v.unit === DEMO_UNIT){
+      switchView("resident");
+      openVisitorConfirm(v);
+    } else {
+      toast("已通知 " + v.unit + " 住戶手機確認（模擬）");
+      setTimeout(function(){
+        v.status = "已放行"; renderVisitors();
+        toast(v.unit + " 住戶已確認放行：" + v.name);
+      }, 2200);
+    }
+  });
+  $("visitor-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("vis-name").value.trim();
+    if (!name){ toast("請先輸入訪客姓名"); $("vis-name").focus({preventScroll:true}); return; }
+    if (!$("vis-unit").value){
+      toast("請先選擇拜訪戶別，或回名冊點該戶的「訪客」");
+      jumpToCard("visitor-card", "vis-unit");
+      return;
+    }
+    var v = {id:nextId++, name:name, unit:$("vis-unit").value,
+      purpose:$("vis-purpose").value, note:$("vis-note").value.trim(),
+      time:nowTime(), status:"待住戶確認"};
+    visitors.unshift(v);
+    $("vis-name").value = "";
+    $("vis-note").value = "";
+    renderVisitors();
+    showBackBtn();
+    toast("訪客已登記：" + name + "，按「通知住戶確認」走放行流程");
+  });
+  function decideVisitor(allowed){
+    var v = visitors.filter(function(x){ return x.id === currentVisitorId; })[0];
+    $("visitor-overlay").classList.remove("open");
+    if (v){
+      v.status = allowed ? "已放行" : "已拒絕";
+      renderVisitors();
+      toast(allowed ? "已放行 " + v.name + "，警衛室收到通知了" : "已拒絕 " + v.name + "，警衛室會請訪客離開");
+    }
+  }
+  $("visitor-allow").addEventListener("click", function(){ decideVisitor(true); });
+  $("visitor-deny").addEventListener("click", function(){ decideVisitor(false); });
+  $("visitor-video").addEventListener("click", function(){
+    var v = visitors.filter(function(x){ return x.id === currentVisitorId; })[0];
+    $("visitor-overlay").classList.remove("open");
+    startCall({from:"visitor", type:"video", unit:DEMO_UNIT,
+      name:v ? v.name : "訪客", purpose:v ? v.purpose : "訪友", visitorId:currentVisitorId});
+  });
+
+  /* ---------- call log ---------- */
+  function renderLog(){
+    $("call-log").innerHTML = callLog.map(function(l){
+      return '<div class="item"><div class="top"><span class="title" style="font-size:1rem">' +
+        esc(l.text) + '</span><span class="meta">' + esc(l.meta) + '</span></div></div>';
+    }).join("");
+  }
+
+  /* ---------- simulated call flow ---------- */
+  var call = null;
+  function fmt(sec){
+    return String(Math.floor(sec / 60)).padStart(2,"0") + ":" + String(sec % 60).padStart(2,"0");
+  }
+  function ctlBtn(id, icon, label, cls, pressed){
+    return '<div class="ctl-wrap"><button type="button" class="ctl ' + (cls || "") + '" id="' + id + '"' +
+      (pressed !== undefined ? ' aria-pressed="' + pressed + '"' : "") +
+      ' aria-label="' + label + '"><svg class="ic"><use href="#' + icon + '"/></svg></button><span>' + label + '</span></div>';
+  }
+  function startCall(opts){
+    /* 真 WebRTC 通話：名冊、住戶大按鈕、對話標頭都走這裡；
+       緊急求助與訪客確認維持樣本流程（正式版接同一套通話）。 */
+    if (!opts.urgent && opts.from !== "visitor"){
+      startRealCall(opts);
+      return;
+    }
+    call = {from:opts.from, type:opts.type, unit:opts.unit, name:opts.name,
+      purpose:opts.purpose || "", visitorId:opts.visitorId || null,
+      urgent:!!opts.urgent, seconds:0, timer:null, dialTimer:null,
+      muted:false, camOff:false, speaker:false, returnView:
+        opts.from === "admin" ? "admin" : "resident"};
+    $("call-overlay").classList.add("open");
+    $("call-return").hidden = true;
+    $("call-timer").hidden = true;
+    $("call-pip").hidden = true;
+    $("call-info").innerHTML = "";
+    resetCallVideos();
+    $("call-stage").classList.toggle("urgent", call.urgent);
+
+    if (call.from === "admin"){
+      $("call-persp").textContent = "管理員撥出中";
+      $("call-avatar").textContent = call.name.charAt(0);
+      $("call-avatar").classList.add("ring-pulse");
+      $("call-name").textContent = call.unit + " " + call.name;
+      $("call-sub").textContent = call.type === "video" ? "視訊呼叫中…" : "語音呼叫中…";
+      $("call-controls").innerHTML = ctlBtn("ctl-cancel", "i-phone", "取消", "hangup");
+      $("ctl-cancel").addEventListener("click", function(){ endCall("cancelled"); });
+    } else if (call.from === "resident"){
+      $("call-persp").textContent = "住戶撥出中";
+      $("call-avatar").textContent = "管";
+      $("call-avatar").classList.add("ring-pulse");
+      $("call-name").textContent = "管理室／警衛室";
+      $("call-sub").textContent = call.urgent ? "緊急求助呼叫中…" :
+        (call.type === "video" ? "視訊呼叫中…" : "語音呼叫中…");
+      $("call-controls").innerHTML = ctlBtn("ctl-cancel", "i-phone", "取消", "hangup");
+      $("ctl-cancel").addEventListener("click", function(){ endCall("cancelled"); });
+    } else {
+      /* visitor video: resident already chose to talk, go straight in-call */
+      enterInCall();
+      return;
+    }
+    call.dialTimer = setTimeout(showIncoming, 1300);
+  }
+  function showIncoming(){
+    if (!call) return;
+    $("call-avatar").classList.add("ring-pulse");
+    if (call.from === "admin"){
+      $("call-persp").textContent = "住戶手機畫面";
+      $("call-avatar").textContent = "管";
+      $("call-name").textContent = "管理室來電";
+      $("call-sub").textContent = (call.type === "video" ? "視訊通話" : "語音通話") +
+        " · 找 " + call.unit + " " + call.name;
+    } else {
+      $("call-persp").textContent = call.urgent ? "警衛室畫面 · 緊急求助" : "管理員／警衛室畫面";
+      $("call-avatar").textContent = "王";
+      $("call-name").textContent = DEMO_UNIT + " " + DEMO_NAME;
+      $("call-sub").textContent = call.urgent ? "緊急求助！請立即接聽" :
+        (call.type === "video" ? "視訊來電" : "語音來電");
+    }
+    $("call-controls").innerHTML =
+      ctlBtn("ctl-reject", "i-phone", "拒絕", "hangup") +
+      ctlBtn("ctl-accept", call.type === "video" ? "i-video" : "i-phone", "接聽", "accept");
+    $("ctl-accept").addEventListener("click", enterInCall);
+    $("ctl-reject").addEventListener("click", function(){ endCall("rejected"); });
+  }
+  function enterInCall(){
+    if (!call) return;
+    clearTimeout(call.dialTimer);
+    $("call-avatar").classList.remove("ring-pulse");
+    if (call.from === "admin"){
+      $("call-persp").textContent = "通話中 · 住戶手機畫面";
+      $("call-avatar").textContent = "管";
+      $("call-name").textContent = "管理室／警衛室";
+      $("call-sub").textContent = call.type === "video" ? "視訊通話中（模擬畫面）" : "語音通話中";
+      $("pip-avatar").textContent = call.name.charAt(0);
+      $("pip-label").textContent = call.unit;
+    } else if (call.from === "resident"){
+      $("call-persp").textContent = call.urgent ? "通話中 · 警衛室畫面" : "通話中 · 管理員畫面";
+      $("call-avatar").textContent = "王";
+      $("call-name").textContent = DEMO_UNIT + " " + DEMO_NAME;
+      $("call-sub").textContent = call.urgent ? "緊急求助通話中" :
+        (call.type === "video" ? "視訊通話中（模擬畫面）" : "語音通話中");
+      $("pip-avatar").textContent = "管";
+      $("pip-label").textContent = "管理室";
+    } else {
+      $("call-persp").textContent = "通話中 · 住戶手機畫面";
+      $("call-avatar").textContent = call.name.charAt(0);
+      $("call-name").textContent = "訪客 " + call.name;
+      $("call-sub").textContent = "在大門口 · " + call.purpose + "（模擬畫面）";
+      $("pip-avatar").textContent = "王";
+      $("pip-label").textContent = DEMO_UNIT;
+    }
+    $("call-pip").hidden = call.type !== "video";
+    $("call-timer").hidden = false;
+    call.seconds = 0;
+    $("call-timer").textContent = "00:00";
+    clearInterval(call.timer);
+    call.timer = setInterval(function(){
+      call.seconds += 1;
+      $("call-timer").textContent = fmt(call.seconds);
+    }, 1000);
+    $("call-controls").innerHTML =
+      ctlBtn("ctl-mute", "i-mic", "靜音", "", false) +
+      (call.type === "video" ? ctlBtn("ctl-cam", "i-video", "關鏡頭", "", false) : "") +
+      ctlBtn("ctl-speaker", "i-vol", "擴音", "", false) +
+      ctlBtn("ctl-hangup", "i-phone", "掛斷", "hangup");
+    $("ctl-mute").addEventListener("click", function(){
+      call.muted = !call.muted;
+      this.setAttribute("aria-pressed", call.muted);
+      this.innerHTML = '<svg class="ic"><use href="#' + (call.muted ? "i-micoff" : "i-mic") + '"/></svg>';
+      toast(call.muted ? "已靜音，對方聽不到您的聲音" : "已取消靜音");
+    });
+    var camBtn = $("ctl-cam");
+    if (camBtn) camBtn.addEventListener("click", function(){
+      call.camOff = !call.camOff;
+      this.setAttribute("aria-pressed", call.camOff);
+      $("pip-label").textContent = call.camOff ? "鏡頭已關" :
+        (call.from === "admin" ? call.unit : call.from === "resident" ? "管理室" : DEMO_UNIT);
+      toast(call.camOff ? "鏡頭已關閉，對方只聽得到聲音" : "鏡頭已開啟");
+    });
+    $("ctl-speaker").addEventListener("click", function(){
+      call.speaker = !call.speaker;
+      this.setAttribute("aria-pressed", call.speaker);
+      toast(call.speaker ? "擴音已開啟" : "擴音已關閉");
+    });
+    $("ctl-hangup").addEventListener("click", function(){ endCall("ended"); });
+  }
+  function endCall(result){
+    if (!call) return;
+    clearTimeout(call.dialTimer);
+    clearInterval(call.timer);
+    var dur = call.seconds;
+    var typeText = call.type === "video" ? "視訊" : "語音";
+    var logText, logMeta;
+    if (call.from === "admin"){
+      logText = "管理室 → " + call.unit + " " + call.name + "（" + typeText + "）";
+    } else if (call.from === "resident"){
+      logText = DEMO_UNIT + " " + DEMO_NAME + " → 管理室（" + (call.urgent ? "緊急求助" : typeText) + "）";
+    } else {
+      logText = DEMO_UNIT + " " + DEMO_NAME + " ↔ 訪客 " + call.name + "（視訊確認）";
+    }
+    if (result === "ended"){
+      logMeta = nowTime() + " · 通話 " + Math.floor(dur / 60) + " 分 " +
+        String(dur % 60).padStart(2,"0") + " 秒";
+    } else if (result === "rejected"){
+      logMeta = nowTime() + " · 對方拒接";
+    } else {
+      logMeta = nowTime() + " · 已取消";
+    }
+    callLog.unshift({text:logText, meta:logMeta});
+    renderLog();
+
+    $("call-pip").hidden = true;
+    $("call-timer").hidden = true;
+    $("call-info").innerHTML = "";
+    resetCallVideos();
+    $("call-avatar").classList.remove("ring-pulse");
+    $("call-persp").textContent = "通話結束";
+    $("call-sub").textContent = result === "ended"
+      ? "通話時間 " + fmt(dur) + "，已留下通話紀錄"
+      : result === "rejected" ? "對方已拒接，已留下紀錄" : "已取消呼叫";
+    $("call-controls").innerHTML = "";
+    var ret = $("call-return");
+    ret.hidden = false;
+    var visitorId = call.visitorId;
+    var returnView = call.returnView;
+    ret.onclick = function(){
+      $("call-overlay").classList.remove("open");
+      switchView(returnView);
+      if (visitorId){
+        var v = visitors.filter(function(x){ return x.id === visitorId; })[0];
+        if (v && v.status === "待住戶確認") openVisitorConfirm(v);
+      }
+      call = null;
+    };
+  }
+
+  /* ---------- resident actions ---------- */
+  function showPanel(id){
+    Array.prototype.forEach.call(document.querySelectorAll(".panel"), function(p){
+      p.classList.toggle("active", p.id === id);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".phone-nav button"), function(b){
+      b.setAttribute("aria-selected", b.getAttribute("data-panel") === id ? "true" : "false");
+    });
+  }
+  document.querySelector(".phone-nav").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-panel]"); if (!btn) return;
+    showPanel(btn.getAttribute("data-panel"));
+  });
+  document.querySelector(".phone-body").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-goto]"); if (!btn) return;
+    showPanel(btn.getAttribute("data-goto"));
+  });
+  $("res-video").addEventListener("click", function(){
+    startCall({from:"resident", type:"video", unit:DEMO_UNIT, name:DEMO_NAME});
+  });
+  $("res-voice").addEventListener("click", function(){
+    startCall({from:"resident", type:"voice", unit:DEMO_UNIT, name:DEMO_NAME});
+  });
+  $("res-sos").addEventListener("click", function(){ $("sos-overlay").classList.add("open"); });
+  $("sos-cancel").addEventListener("click", function(){ $("sos-overlay").classList.remove("open"); });
+  $("sos-confirm").addEventListener("click", function(){
+    $("sos-overlay").classList.remove("open");
+    startCall({from:"resident", type:"voice", unit:DEMO_UNIT, name:DEMO_NAME, urgent:true});
+  });
+  $("res-visitor-demo").addEventListener("click", function(){
+    var v = visitors.filter(function(x){ return x.unit === DEMO_UNIT && x.status === "待住戶確認"; })[0];
+    if (!v){
+      v = {id:nextId++, name:"李先生", unit:DEMO_UNIT, purpose:"訪友", time:nowTime(), status:"待住戶確認"};
+      visitors.unshift(v); renderVisitors();
+    }
+    openVisitorConfirm(v);
+  });
+
+  $("repair-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var desc = $("repair-desc").value.trim();
+    $("repair-done").innerHTML = '<div class="done-box"><b>報修已送出</b><br>' +
+      esc($("repair-type").value) + (desc ? "：" + esc(desc) : "") +
+      '<br>管理室已收到，會再跟您聯絡確認時間。</div>';
+    $("repair-desc").value = "";
+    toast("報修已送出，管理室收到通知");
+  });
+  $("facility-pick").addEventListener("click", function(e){
+    var btn = e.target.closest("button"); if (!btn) return;
+    facility = btn.textContent.trim();
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+    });
+  });
+  $("reserve-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    $("reserve-done").innerHTML = '<div class="done-box"><b>預約成功</b><br>' +
+      esc(facility) + " · " + esc($("reserve-time").value) +
+      '<br>到場時跟警衛室說戶別即可。</div>';
+    toast("預約成功：" + facility + " " + $("reserve-time").value);
+  });
+
+  /* ---------- hero scenarios ---------- */
+  $("sc-call").addEventListener("click", function(){
+    switchView("admin");
+    startCall({from:"admin", type:"video", unit:DEMO_UNIT, name:DEMO_NAME});
+  });
+  $("sc-broadcast").addEventListener("click", function(){
+    switchView("admin", false);
+    $("bc-title").value = templates[0].title;
+    $("bc-body").value = templates[0].body;
+    var card = $("broadcast-card");
+    card.scrollIntoView({behavior:"smooth", block:"center"});
+    card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+    toast("停水公告已填好，按「送出通知」再切到住戶身分看");
+  });
+  $("sc-visitor").addEventListener("click", function(){
+    switchView("resident");
+    $("res-visitor-demo").click();
+  });
+
+  /* ---------- floating back-to-roster button ---------- */
+  var backForced = false;
+  function updateBackBtn(){
+    var adminActive = $("view-admin").classList.contains("active");
+    var r = $("roster-card").getBoundingClientRect();
+    var rosterVisible = r.top < window.innerHeight * 0.6 && r.bottom > 240;
+    var show = adminActive && (backForced || (window.scrollY > 480 && !rosterVisible));
+    var btn = $("back-roster");
+    btn.classList.toggle("show", show);
+    btn.setAttribute("aria-hidden", show ? "false" : "true");
+    btn.tabIndex = show ? 0 : -1;
+  }
+  function showBackBtn(){ backForced = true; updateBackBtn(); }
+  window.addEventListener("scroll", function(){
+    if (window.scrollY < 240) backForced = false;
+    updateBackBtn();
+  }, {passive:true});
+  window.addEventListener("resize", updateBackBtn);
+  $("back-roster").addEventListener("click", function(){
+    backForced = false;
+    if (!$("view-admin").classList.contains("active")) switchView("admin", false);
+    var card = $("roster-card");
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({behavior: reduce ? "auto" : "smooth", block:"start"});
+    card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+    setTimeout(function(){ card.focus({preventScroll:true}); updateBackBtn(); }, reduce ? 60 : 650);
+  });
+
+  /* ---------- Admin feature toggles ---------- */
+  function applyFeatures(announce){
+    document.body.classList.toggle("no-voice", !features.voice);
+    document.body.classList.toggle("no-video", !features.video);
+    document.body.classList.toggle("no-sms", !features.sms);
+    if (!features.sms && bcMethod === "簡訊備援"){
+      bcMethod = "文字公告";
+      Array.prototype.forEach.call($("bc-method").querySelectorAll("button"), function(b){
+        b.setAttribute("aria-pressed", b.getAttribute("data-m") === bcMethod ? "true" : "false");
+      });
+    }
+    if (typeof renderChat === "function") renderChat();
+    if (announce) toast(announce);
+  }
+  [["feat-voice","voice","語音通話"],["feat-video","video","影像視訊"],
+   ["feat-chat","chat","住戶互聊"],["feat-sms","sms","簡訊備援（選配）"]].forEach(function(cfg){
+    $(cfg[0]).addEventListener("change", function(){
+      features[cfg[1]] = this.checked;
+      applyFeatures("陽光社區「" + cfg[2] + "」已" + (this.checked ? "開通" : "關閉") +
+        "，切到管理員／住戶身分看按鈕變化");
+    });
+  });
+  $("ops-preview-manager").addEventListener("click", function(){ switchView("admin"); });
+  $("ops-preview-resident").addEventListener("click", function(){ switchView("resident"); });
+
+  /* ---------- LINE-like messaging (in-page sample) ---------- */
+  function clockNow(){
+    var d = new Date();
+    return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  }
+  var conversations = [
+    {id:"mgmt", kind:"mgmt", sub:"包裹、訪客、報修都可以問",
+     unread:{manager:0, resident:1}, readBy:{manager:2, resident:1, peer:0},
+     messages:[
+       {from:"resident", text:"管理室您好，我是 12 樓之 3，請問有我的包裹嗎？", time:"13:32"},
+       {from:"manager", text:"王媽媽您好，有一件蝦皮包裹在警衛室，取件碼 4821，方便時下來領就可以。", time:"13:40"}
+     ]},
+    {id:"notice", kind:"system", title:"社區公告", avatar:"告", sub:"管理室發布的公告頻道",
+     unread:{manager:0, resident:1}, readBy:{manager:1, resident:0, peer:0},
+     messages:[
+       {from:"system", text:"【電梯保養通知】A 棟電梯明天上午 9 點到 11 點保養，請改走樓梯或使用 B 棟電梯。", time:"09:12"}
+     ]},
+    {id:"parcel", kind:"system", title:"包裹通知", avatar:"包", sub:"包裹到警衛室自動通知",
+     unread:{manager:0, resident:1}, readBy:{manager:1, resident:0, peer:0},
+     messages:[
+       {from:"system", text:"您的蝦皮包裹已到警衛室，取件碼 4821，請至警衛室領取。", time:"13:40"}
+     ]},
+    {id:"chen", kind:"peer", title:"A 棟 8 樓之 1 陳先生", avatar:"陳", peerName:"陳先生", unit:"A 棟 8 樓之 1",
+     sub:"住戶互聊", unread:{manager:0, resident:0}, readBy:{manager:0, resident:2, peer:2},
+     messages:[
+       {from:"peer", text:"王媽媽，社區花園的九層塔長得很好，要不要摘一些？", time:"昨天"},
+       {from:"resident", text:"好啊，謝謝你，我下午下去看看。", time:"昨天"}
+     ]},
+    {id:"zhang", kind:"peer", title:"B 棟 3 樓之 1 張伯伯", avatar:"張", peerName:"張伯伯", unit:"B 棟 3 樓之 1",
+     sub:"住戶互聊", unread:{manager:0, resident:1}, readBy:{manager:0, resident:0, peer:1},
+     messages:[
+       {from:"peer", text:"明天早上一起去公園做體操嗎？", time:"08:05"}
+     ]},
+    {id:"cai", kind:"peer", title:"C 棟 2 樓之 1 蔡奶奶", avatar:"蔡", peerName:"蔡奶奶", unit:"C 棟 2 樓之 1",
+     sub:"住戶互聊", unread:{manager:0, resident:0}, readBy:{manager:0, resident:0, peer:0},
+     messages:[]}
+  ];
+  var activeConvId = "mgmt";
+  var autoReplyIdx = 0;
+  function convById(id){
+    return conversations.filter(function(c){ return c.id === id; })[0];
+  }
+  function convVisible(c){
+    if (c.kind === "peer") return currentRole === "resident" && features.chat;
+    return true;
+  }
+  function convTitle(c){
+    if (c.kind === "mgmt") return mySide() === "resident" ? "管理室／警衛室" : DEMO_UNIT + " " + DEMO_NAME;
+    return c.title;
+  }
+  function convAvatar(c){
+    if (c.kind === "mgmt") return mySide() === "resident" ? "管" : "王";
+    return c.avatar;
+  }
+  function senderName(c, from){
+    if (from === "manager") return "管理室";
+    if (from === "resident") return DEMO_UNIT + " " + DEMO_NAME;
+    if (from === "peer") return c.peerName || "住戶";
+    return convTitle(c);
+  }
+  function markConvRead(c){
+    var side = mySide();
+    if (c.unread[side] > 0 || c.readBy[side] < c.messages.length){
+      c.unread[side] = 0;
+      c.readBy[side] = c.messages.length;
+      renderChat();
+    }
+  }
+  function renderChat(){
+    var side = mySide();
+    var visible = conversations.filter(convVisible);
+    if (!visible.some(function(c){ return c.id === activeConvId; })) activeConvId = "mgmt";
+    var html = visible.map(function(c){
+      var last = c.messages[c.messages.length - 1];
+      var unread = c.unread[side] || 0;
+      return '<button type="button" class="conv-item' + (c.id === activeConvId ? " active" : "") +
+        '" data-conv="' + c.id + '">' +
+        '<div class="avatar">' + esc(convAvatar(c)) + '</div>' +
+        '<div class="c-main"><div class="c-title">' + esc(convTitle(c)) + '</div>' +
+        '<div class="c-last">' + esc(last ? last.text : "尚無訊息，點我開始聊天") + '</div></div>' +
+        '<div class="c-meta"><div class="c-time">' + esc(last ? last.time : "") + '</div>' +
+        (unread ? '<span class="unread-badge">' + unread + '</span>' : "") + '</div></button>';
+    }).join("");
+    if (currentRole === "resident" && !features.chat){
+      html += '<div class="conv-note locked">住戶互聊尚未開通（社區加購功能）。目前只能跟管理室對話，公告與包裹通知照常收到。</div>';
+    } else if (currentRole === "resident"){
+      html += '<div class="conv-note">住戶互聊已開通，可以跟其他住戶傳訊息' +
+        (features.voice || features.video ? "，也能語音／視訊" : "") +
+        '。住戶不能自己建群。</div>';
+    } else {
+      html += '<div class="conv-note">管理室看得到住戶傳來的訊息；住戶互聊是住戶之間的對話，管理室不介入。分群與條件式群發在下方「群發通知」操作。</div>';
+    }
+    $("conv-list").innerHTML = html;
+
+    var c = convById(activeConvId);
+    $("cm-avatar").textContent = convAvatar(c);
+    $("cm-title").textContent = convTitle(c);
+    $("cm-sub").textContent = c.kind === "mgmt"
+      ? (side === "resident" ? "包裹、訪客、報修都可以問" : "住戶傳訊息給管理室")
+      : c.sub;
+    var isSystem = c.kind === "system";
+    $("chat-voice").style.display = isSystem ? "none" : "";
+    $("chat-video").style.display = isSystem ? "none" : "";
+    var otherKey = c.kind === "peer" ? "peer" : (side === "resident" ? "manager" : "resident");
+    $("bubbles").innerHTML = c.messages.length ? c.messages.map(function(m, i){
+      var me = m.from === side;
+      var readMark = me && c.readBy[otherKey] > i ? "已讀<br>" : "";
+      return '<div class="msg-row' + (me ? " me" : "") + '">' +
+        (me ? "" : '<div class="avatar">' + esc(m.from === "system" ? convAvatar(c) :
+          m.from === "manager" ? "管" : m.from === "resident" ? "王" : convAvatar(c)) + '</div>') +
+        '<div>' + (me ? "" : '<div class="msg-sender">' + esc(senderName(c, m.from)) + '</div>') +
+        '<div class="bubble">' + esc(m.text) + '</div></div>' +
+        '<div class="msg-meta">' + readMark + esc(m.time) + '</div></div>';
+    }).join("") : '<div class="msg-row"><div class="bubble">還沒有訊息，傳第一句打招呼吧。</div></div>';
+    var box = $("bubbles");
+    box.scrollTop = box.scrollHeight;
+    var canSend = !(isSystem && side === "resident");
+    $("chat-text").disabled = !canSend;
+    $("chat-send").disabled = !canSend;
+    $("chat-text").placeholder = canSend ? "輸入訊息…" : "公告頻道只能看，有問題請到「管理室」對話";
+    $("chat-hint").textContent = isSystem && side === "manager"
+      ? "管理室在這裡發布，住戶端會收到未讀提醒" : "";
+    if ((c.unread[side] || 0) > 0){
+      var target = c;
+      setTimeout(function(){
+        if (activeConvId === target.id) markConvRead(target);
+      }, 1000);
+    }
+  }
+  $("conv-list").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-conv]"); if (!btn) return;
+    activeConvId = btn.getAttribute("data-conv");
+    $("chat-layout").classList.add("show-conv");
+    renderChat();
+    markConvRead(convById(activeConvId));
+  });
+  $("back-to-list").addEventListener("click", function(){
+    $("chat-layout").classList.remove("show-conv");
+  });
+  var replyPools = {
+    toManager: ["收到，管理室馬上幫您處理。", "好的，警衛室這邊確認後回覆您。",
+      "沒問題，已經幫您登記了。", "收到，謝謝您通知管理室。"],
+    toResident: ["好的，謝謝管理室！", "收到，我等一下下去。", "好，麻煩你們了。"],
+    toPeer: ["好啊，就這樣說定了。", "收到，晚點見！", "哈哈，好，謝謝你。"]
+  };
+  function pushMessage(c, from, text){
+    c.messages.push({from:from, text:text, time:clockNow()});
+    ["manager","resident"].forEach(function(side){
+      if (from === "system" && side === "manager") return;
+      if (side !== from && !(activeConvId === c.id && mySide() === side)) c.unread[side] += 1;
+    });
+    if (activeConvId === c.id) c.readBy[mySide()] = c.messages.length;
+    renderChat();
+  }
+  $("chat-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var text = $("chat-text").value.trim();
+    if (!text) return;
+    var c = convById(activeConvId);
+    var side = mySide();
+    $("chat-text").value = "";
+    pushMessage(c, side, text);
+    if (!$("auto-reply").checked || c.kind === "system") return;
+    var pool = c.kind === "peer" ? replyPools.toPeer
+      : side === "resident" ? replyPools.toManager : replyPools.toResident;
+    var replyFrom = c.kind === "peer" ? "peer" : (side === "resident" ? "manager" : "resident");
+    var reply = pool[autoReplyIdx++ % pool.length];
+    setTimeout(function(){
+      c.readBy[replyFrom] = c.messages.length;
+      pushMessage(c, replyFrom, reply);
+    }, 1400);
+  });
+  $("chat-text").addEventListener("keydown", function(e){
+    if (e.key === "Enter" && !e.shiftKey){
+      e.preventDefault();
+      $("chat-form").requestSubmit();
+    }
+  });
+  function chatCall(type){
+    var c = convById(activeConvId);
+    if (c.kind === "peer"){
+      startCall({from:"resident", type:type, unit:c.unit, name:c.peerName,
+        targetLabel:c.title, avatarChar:c.avatar});
+    } else if (mySide() === "resident"){
+      startCall({from:"resident", type:type, unit:DEMO_UNIT, name:DEMO_NAME});
+    } else {
+      startCall({from:"admin", type:type, unit:DEMO_UNIT, name:DEMO_NAME});
+    }
+  }
+  $("chat-voice").addEventListener("click", function(){ chatCall("voice"); });
+  $("chat-video").addEventListener("click", function(){ chatCall("video"); });
+
+  /* ---------- real WebRTC call (PeerJS cloud broker) ---------- */
+  var rtc = null;
+  var ICE_CONFIG = {iceServers:[
+    {urls:"stun:stun.l.google.com:19302"},
+    {urls:"turn:0.peerjs.com:3478", username:"peerjs", credential:"peerjsp"}
+  ]};
+  function resetCallVideos(){
+    ["remote-video","local-video"].forEach(function(id){
+      var v = $(id); v.hidden = true; v.srcObject = null;
+    });
+    $("call-stage").classList.remove("has-remote");
+    $("pip-avatar").hidden = false;
+    $("pip-label").hidden = false;
+  }
+  function makeRoomCode(){
+    var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", out = "";
+    for (var i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+  function rtcCleanup(){
+    if (!rtc) return;
+    if (rtc.timer) clearInterval(rtc.timer);
+    if (rtc.mc) try { rtc.mc.close(); } catch(e){}
+    if (rtc.pending) try { rtc.pending.close(); } catch(e){}
+    if (rtc.peer) try { rtc.peer.destroy(); } catch(e){}
+    if (rtc.stream) rtc.stream.getTracks().forEach(function(t){ t.stop(); });
+  }
+  function rtcLog(result){
+    var typeText = rtc.type === "video" ? "視訊" : "語音";
+    var text = myIdentity() + " ↔ " + rtc.targetLabel + "（" + typeText +
+      (rtc.simulated ? "·模擬接聽" : "·真 WebRTC") + "）";
+    var meta = result === "ended"
+      ? nowTime() + " · 通話 " + Math.floor(rtc.seconds / 60) + " 分 " +
+        String(rtc.seconds % 60).padStart(2,"0") + " 秒"
+      : nowTime() + " · " + (result === "rejected" ? "對方拒接" : "已取消");
+    callLog.unshift({text:text, meta:meta});
+    renderLog();
+  }
+  function finishRealCall(result, message){
+    if (!rtc) return;
+    var seconds = rtc.seconds, returnView = rtc.returnView;
+    rtcLog(result);
+    rtcCleanup();
+    rtc = null;
+    $("call-pip").hidden = true;
+    $("call-timer").hidden = true;
+    $("call-info").innerHTML = "";
+    resetCallVideos();
+    $("call-avatar").classList.remove("ring-pulse");
+    $("call-persp").textContent = "通話結束";
+    $("call-sub").textContent = message ||
+      (result === "ended" ? "通話時間 " + fmt(seconds) + "，已留下通話紀錄" : "已取消呼叫");
+    $("call-controls").innerHTML = "";
+    var ret = $("call-return");
+    ret.hidden = false;
+    ret.onclick = function(){
+      $("call-overlay").classList.remove("open");
+      switchView(returnView);
+    };
+  }
+  function rtcInCallControls(){
+    $("call-controls").innerHTML =
+      ctlBtn("rtc-mute", "i-mic", "靜音", "", false) +
+      (rtc.type === "video" ? ctlBtn("rtc-cam", "i-video", "關鏡頭", "", false) : "") +
+      ctlBtn("rtc-speaker", "i-vol", "擴音", "", false) +
+      ctlBtn("rtc-hangup", "i-phone", "掛斷", "hangup");
+    $("rtc-mute").addEventListener("click", function(){
+      rtc.muted = !rtc.muted;
+      this.setAttribute("aria-pressed", rtc.muted);
+      this.innerHTML = '<svg class="ic"><use href="#' + (rtc.muted ? "i-micoff" : "i-mic") + '"/></svg>';
+      if (rtc.stream) rtc.stream.getAudioTracks().forEach(function(t){ t.enabled = !rtc.muted; });
+      toast(rtc.muted ? "已靜音，對方聽不到您的聲音" : "已取消靜音");
+    });
+    var camBtn = $("rtc-cam");
+    if (camBtn) camBtn.addEventListener("click", function(){
+      rtc.camOff = !rtc.camOff;
+      this.setAttribute("aria-pressed", rtc.camOff);
+      if (rtc.stream) rtc.stream.getVideoTracks().forEach(function(t){ t.enabled = !rtc.camOff; });
+      $("pip-label").textContent = rtc.camOff ? "鏡頭已關" : "我的畫面";
+      toast(rtc.camOff ? "鏡頭已關閉，對方只聽得到聲音" : "鏡頭已開啟");
+    });
+    $("rtc-speaker").addEventListener("click", function(){
+      rtc.speaker = !rtc.speaker;
+      this.setAttribute("aria-pressed", rtc.speaker);
+      toast(rtc.speaker ? "擴音已開啟" : "擴音已關閉");
+    });
+    $("rtc-hangup").addEventListener("click", function(){ finishRealCall("ended"); });
+  }
+  function rtcStartTimer(){
+    if (rtc.timer) return;
+    rtc.seconds = 0;
+    $("call-timer").hidden = false;
+    $("call-timer").textContent = "00:00";
+    rtc.timer = setInterval(function(){
+      rtc.seconds += 1;
+      $("call-timer").textContent = fmt(rtc.seconds);
+    }, 1000);
+  }
+  function rtcShowLocal(){
+    var show = rtc.type === "video";
+    $("call-pip").hidden = !show;
+    if (show && rtc.stream && rtc.stream.getVideoTracks().length){
+      var v = $("local-video");
+      v.srcObject = rtc.stream;
+      v.hidden = false;
+      $("pip-avatar").hidden = true;
+      $("pip-label").textContent = "我的畫面";
+    }
+  }
+  function rtcGetMedia(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      return Promise.reject(new Error("no-media"));
+    }
+    return navigator.mediaDevices.getUserMedia({
+      audio:true,
+      video: rtc.type === "video" ? {facingMode:"user"} : false
+    }).then(function(stream){
+      if (rtc) { rtc.stream = stream; rtcShowLocal(); }
+      return stream;
+    });
+  }
+  function rtcMediaError(){
+    if (!rtc) return;
+    var note = document.createElement("p");
+    note.textContent = "相機／麥克風未允許或無法使用：真通話需要允許權限（請用 Chrome 或 Safari 開啟，不要在 LINE 內建瀏覽器）。仍可按「模擬對方接聽」體驗畫面。";
+    $("call-info").appendChild(note);
+  }
+  function rtcSimulate(){
+    if (!rtc) return;
+    rtc.simulated = true;
+    if (rtc.peer) try { rtc.peer.destroy(); } catch(e){}
+    rtc.peer = null;
+    $("call-info").innerHTML = "";
+    resetCallVideos();
+    rtcShowLocal();
+    $("call-persp").textContent = "模擬通話（單機體驗）";
+    $("call-avatar").classList.remove("ring-pulse");
+    $("call-name").textContent = rtc.targetLabel;
+    $("call-sub").textContent = (rtc.type === "video" ? "視訊" : "語音") +
+      "通話中 · 模擬對方接聽，不是真人連線";
+    rtcStartTimer();
+    rtcInCallControls();
+  }
+  function rtcWaitingUI(){
+    $("call-persp").textContent = "真通話 · 等待對方加入";
+    $("call-avatar").textContent = rtc.avatarChar;
+    $("call-avatar").classList.add("ring-pulse");
+    $("call-name").textContent = rtc.targetLabel;
+    $("call-sub").textContent = (rtc.type === "video" ? "視訊" : "語音") + "房間已建立，等待對方加入…";
+    $("call-info").innerHTML =
+      '<div class="room-code">' + rtc.code + '</div>' +
+      '<p>把這組代碼告訴另一支手機，對方在頁面上方「加入通話」輸入代碼、選同樣的' +
+      (rtc.type === "video" ? "視訊" : "語音") + '加入，就會真的連線。兩邊都要開著頁面。</p>' +
+      '<div class="ci-btns">' +
+      '<button type="button" id="rtc-copy">複製邀請文字</button>' +
+      '<button type="button" class="sim" id="rtc-simulate">模擬對方接聽（只有一支手機時）</button></div>';
+    $("rtc-copy").addEventListener("click", function(){
+      var text = "社區 App 真通話邀請：請開啟試用版頁面，在「加入通話」輸入房間代碼 " +
+        rtc.code + "，選「" + (rtc.type === "video" ? "視訊" : "語音") + "加入」就能通話。";
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){
+          toast("邀請文字已複製，貼給對方就可以");
+        }, function(){ toast("房間代碼是 " + rtc.code + "，請手動告訴對方"); });
+      } else {
+        toast("房間代碼是 " + rtc.code + "，請手動告訴對方");
+      }
+    });
+    $("rtc-simulate").addEventListener("click", rtcSimulate);
+    $("call-controls").innerHTML = ctlBtn("rtc-cancel", "i-phone", "取消等待", "hangup");
+    $("rtc-cancel").addEventListener("click", function(){ finishRealCall("cancelled"); });
+  }
+  function rtcBindMediaCall(mc){
+    rtc.mc = mc;
+    mc.on("stream", function(remote){
+      if (!rtc) return;
+      $("call-info").innerHTML = "";
+      $("call-persp").textContent = "真通話中";
+      $("call-avatar").classList.remove("ring-pulse");
+      $("call-name").textContent = rtc.targetLabel;
+      $("call-sub").textContent = (rtc.type === "video" ? "視訊" : "語音") + "通話中（真 WebRTC 連線）";
+      if (remote.getVideoTracks().length){
+        var v = $("remote-video");
+        v.srcObject = remote;
+        v.hidden = false;
+        $("call-stage").classList.add("has-remote");
+      }
+      rtcShowLocal();
+      rtcStartTimer();
+      rtcInCallControls();
+    });
+    mc.on("close", function(){
+      if (rtc) finishRealCall(rtc.timer ? "ended" : "cancelled",
+        rtc.timer ? null : "對方已掛斷或離開房間");
+    });
+    mc.on("error", function(){
+      if (rtc) finishRealCall("cancelled", "連線發生問題，請確認兩邊網路後再試一次");
+    });
+  }
+  function rtcOpenOverlay(opts){
+    rtc = {type:opts.type, targetLabel:opts.targetLabel, avatarChar:opts.avatarChar,
+      code:opts.code || null, peer:null, mc:null, pending:null, stream:null,
+      seconds:0, timer:null, muted:false, camOff:false, speaker:false,
+      simulated:false, returnView:currentRole};
+    call = null;
+    $("call-overlay").classList.add("open");
+    $("call-return").hidden = true;
+    $("call-timer").hidden = true;
+    $("call-pip").hidden = true;
+    $("call-info").innerHTML = "";
+    resetCallVideos();
+    $("call-stage").classList.remove("urgent");
+  }
+  function startRealCall(opts){
+    if (rtc) { toast("已經在通話中，請先掛斷"); return; }
+    var targetLabel = opts.targetLabel ||
+      (opts.from === "admin" ? opts.unit + " " + opts.name : "管理室／警衛室");
+    var avatarChar = opts.avatarChar ||
+      (opts.from === "admin" ? opts.name.charAt(0) : "管");
+    rtcOpenOverlay({type:opts.type, targetLabel:targetLabel, avatarChar:avatarChar,
+      code:makeRoomCode()});
+    rtcWaitingUI();
+    rtcGetMedia().catch(rtcMediaError);
+    if (typeof Peer === "undefined"){
+      var p = document.createElement("p");
+      p.textContent = "通話服務載入失敗（網路問題），目前只能用「模擬對方接聽」體驗畫面。";
+      $("call-info").appendChild(p);
+      return;
+    }
+    var createPeer = function(){
+      rtc.peer = new Peer("yangguang-community-" + rtc.code.toLowerCase(), {config:ICE_CONFIG});
+      rtc.peer.on("error", function(err){
+        if (!rtc) return;
+        if (err && err.type === "unavailable-id"){
+          rtc.code = makeRoomCode();
+          rtcWaitingUI();
+          createPeer();
+        } else {
+          toast("通話服務連線異常，請檢查網路後再試");
+        }
+      });
+      rtc.peer.on("call", function(incoming){
+        if (!rtc || rtc.mc) { try { incoming.close(); } catch(e){} return; }
+        rtc.pending = incoming;
+        var meta = incoming.metadata || {};
+        if (meta.fromLabel) rtc.targetLabel = meta.fromLabel;
+        $("call-info").innerHTML = "";
+        $("call-persp").textContent = "真通話 · 來電";
+        $("call-avatar").textContent = rtc.targetLabel.charAt(0);
+        $("call-avatar").classList.add("ring-pulse");
+        $("call-name").textContent = rtc.targetLabel;
+        $("call-sub").textContent = (rtc.type === "video" ? "視訊" : "語音") + "來電，是否接聽？";
+        $("call-controls").innerHTML =
+          ctlBtn("rtc-reject", "i-phone", "拒絕", "hangup") +
+          ctlBtn("rtc-accept", rtc.type === "video" ? "i-video" : "i-phone", "接聽", "accept");
+        $("rtc-accept").addEventListener("click", function(){
+          var inc = rtc.pending; rtc.pending = null;
+          $("call-persp").textContent = "真通話 · 連線中";
+          $("call-sub").textContent = "正在建立連線…";
+          $("call-controls").innerHTML = ctlBtn("rtc-cancel2", "i-phone", "掛斷", "hangup");
+          $("rtc-cancel2").addEventListener("click", function(){ finishRealCall("ended"); });
+          try { inc.answer(rtc.stream || undefined); } catch(e){}
+          rtcBindMediaCall(inc);
+        });
+        $("rtc-reject").addEventListener("click", function(){
+          try { rtc.pending.close(); } catch(e){}
+          rtc.pending = null;
+          toast("已拒接，房間代碼不變，對方可以再打");
+          rtcWaitingUI();
+        });
+      });
+    };
+    createPeer();
+  }
+  function joinRealCall(code, type){
+    if (rtc) { toast("已經在通話中，請先掛斷"); return; }
+    code = (code || "").trim().toUpperCase();
+    if (code.length !== 6){ toast("請輸入 6 碼房間代碼"); $("join-code").focus(); return; }
+    rtcOpenOverlay({type:type, targetLabel:"對方（房間 " + code + "）", avatarChar:"對", code:code});
+    $("call-persp").textContent = "真通話 · 撥打中";
+    $("call-avatar").textContent = "對";
+    $("call-avatar").classList.add("ring-pulse");
+    $("call-name").textContent = "房間 " + code;
+    $("call-sub").textContent = (type === "video" ? "視訊" : "語音") + "撥打中，等待對方接聽…";
+    $("call-info").innerHTML =
+      '<p>請確認對方頁面開著、代碼正確。正式版 App 才能跳來電提醒，網頁版兩邊都要開著頁面。</p>' +
+      '<div class="ci-btns"><button type="button" class="sim" id="rtc-simulate">模擬對方接聽（只有一支手機時）</button></div>';
+    $("rtc-simulate").addEventListener("click", rtcSimulate);
+    $("call-controls").innerHTML = ctlBtn("rtc-cancel", "i-phone", "取消", "hangup");
+    $("rtc-cancel").addEventListener("click", function(){ finishRealCall("cancelled"); });
+    if (typeof Peer === "undefined"){
+      toast("通話服務載入失敗，請檢查網路；仍可模擬接聽體驗畫面");
+      return;
+    }
+    rtcGetMedia().catch(rtcMediaError).then(function(){
+      if (!rtc) return;
+      rtc.peer = new Peer({config:ICE_CONFIG});
+      rtc.peer.on("open", function(){
+        if (!rtc) return;
+        var mc = rtc.peer.call("yangguang-community-" + code.toLowerCase(),
+          rtc.stream || undefined,
+          {metadata:{type:type, fromLabel:myIdentity()}});
+        if (mc) rtcBindMediaCall(mc);
+      });
+      rtc.peer.on("error", function(err){
+        if (!rtc) return;
+        if (err && err.type === "peer-unavailable"){
+          finishRealCall("cancelled", "找不到這個房間：請確認代碼正確、對方頁面開著等待中");
+        } else {
+          toast("通話服務連線異常，請檢查網路後再試");
+        }
+      });
+    });
+  }
+  $("join-btn").addEventListener("click", function(){
+    joinRealCall($("join-code").value, $("join-type").value);
+  });
+  $("join-code").addEventListener("keydown", function(e){
+    if (e.key === "Enter") joinRealCall(this.value, $("join-type").value);
+  });
+
+  /* ---------- init ---------- */
+  var unitOptions = '<option value="">請選擇戶別（或回名冊點快捷按鈕）</option>' +
+    households.map(function(h){
+      return '<option value="' + esc(h.unit) + '"' + (h.demo ? " selected" : "") + '>' +
+        esc(h.unit) + " " + esc(h.name) + '</option>';
+    }).join("");
+  $("pkg-unit").innerHTML = unitOptions;
+  $("vis-unit").innerHTML = unitOptions;
+  $("sms-unit").innerHTML = unitOptions;
+  Object.keys(targetDefs).forEach(function(kind){
+    $(targetDefs[kind].select).addEventListener("change", function(){ renderTarget(kind); });
+    renderTarget(kind);
+  });
+  renderRoster();
+  renderAnnouncements();
+  renderPackages();
+  renderVisitors();
+  renderLog();
+  updateCondPreview();
+  applyFeatures();
+  renderChat();
+  updateBackBtn();
+})();
+</script>
+</body>
+</html>
