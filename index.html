@@ -64,7 +64,7 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 <header><div class="headerIn"><div><b id="meTitle"></b><div><span id="onlineDot" class="dot"></span> <span id="onlineText">連線中…</span></div></div>
 <button class="btn2" onclick="logout()">登出</button></div></header>
 <div class="wrap">
-<div class="notice">正式版第一版測試：免代碼，點人直接撥。對方沒開頁面時會送 ntfy 來電推播（對方需先安裝 ntfy 並訂閱自己的主題，設定在首頁下方）；訊息也會推播，離線訊息先存本機待補送。</div>
+<div class="notice">正式版第一版測試：免代碼，點人直接撥。對方沒開頁面時會送 ntfy 來電推播（對方需先安裝 ntfy 並訂閱自己的主題，設定在首頁下方）；訊息走雙通道傳送（即時連線＋ntfy 推播服務），對方沒開頁面時開 App 後會自動補齊最近 12 小時訊息。ntfy 是測試版傳輸，正式版雲端資料庫是下一階段。</div>
 <div class="card" id="incomingBanner" hidden style="background:#fff7e6"><h2>📞 來電通知</h2><p id="incomingBannerText"></p>
 <div class="row"><button class="btn grow" id="incomingCallbackBtn">回撥</button><button class="btn2 grow" onclick="document.getElementById('incomingBanner').hidden=true">關閉</button></div></div>
 <nav class="tabs">
@@ -114,7 +114,7 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 
 <section id="tab-records" hidden>
  <div class="card"><h2>📋 訊息紀錄查詢</h2>
- <p class="muted">傳出與收到的訊息都在這裡，依時間新到舊。點任一筆可進到與該住戶的對話看完整上下文。訊息目前存在這支手機，雲端查詢是下一階段。</p>
+ <p class="muted">傳出與收到的訊息都在這裡，依時間新到舊。點任一筆可進到與該住戶的對話看完整上下文。訊息目前存在這支手機，經 ntfy 測試傳輸補齊最近 12 小時訊息，雲端查詢是下一階段。主題名稱可由帳號推導，知道主題的人理論上能訂閱或發送假通知，正式版會解決。</p>
  <div class="catBtns" id="recCats">
  <button data-cat="all" class="on" onclick="setRecCat('all')">全部訊息</button>
  <button data-cat="chat" onclick="setRecCat('chat')">一般聊天</button>
@@ -187,9 +187,13 @@ var me=null,peer=null,conns={},presence={},currentChat=null,targets={parcel:null
 var features=load("ca_v1_features",{voice:true,video:true,chat:true,sms:false});
 var call={media:null,stream:null,timer:null,seconds:0,incoming:null,target:null,type:"voice",cancelled:false};
 var pendingIncoming=null,pendingMsg=null,highlightMsgId=null,recCat="all",ringTimer=null,audioCtx=null;
+var ntfySource=null,retryTimer=null,ackedIds={},pendingAck=null;
 (function(){var q=new URLSearchParams(location.search);
  if(q.get("incoming"))pendingIncoming={from:q.get("incoming"),mode:q.get("mode")||"voice",ts:Date.now()};
- if(q.get("msgFrom"))pendingMsg={from:q.get("msgFrom"),id:q.get("msgId")||null}})();
+ if(q.get("ackId"))pendingAck={id:q.get("ackId")};
+ if(q.get("readIds"))pendingAck={readIds:q.get("readIds").split(",")};
+ if(q.get("msgFrom"))pendingMsg={from:q.get("msgFrom"),id:q.get("msgId")||null,
+  text:q.get("msgText"),type:q.get("msgType")||"chat",ts:Number(q.get("msgTs"))||Date.now()}})();
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -201,16 +205,47 @@ function pushTopicFor(account){return "lancomm8x-"+String(account).toLowerCase()
 function appClickUrl(params){var base=location.origin+location.pathname;
  return params?base+"?"+new URLSearchParams(params).toString():base}
 function sendPush(toAccount,title,body,clickUrl,priority,tags){
- try{fetch("https://ntfy.sh/",{method:"POST",headers:{"Content-Type":"application/json"},
+ return fetch("https://ntfy.sh/",{method:"POST",headers:{"Content-Type":"application/json"},
   body:JSON.stringify({topic:pushTopicFor(toAccount),title:title,message:body,
-   priority:priority||3,click:clickUrl||appClickUrl(),tags:tags||[]})}).catch(function(){})}catch(e){}}
+   priority:priority||3,click:clickUrl||appClickUrl(),tags:tags||[]})})
+  .then(function(r){return r.ok}).catch(function(){return false})}
 function sendCallPush(toAccount,type){sendPush(toAccount,
  "📞 "+me.unit+" "+me.name+" 打給你",
  (type==="video"?"影像視訊來電":"語音來電")+"，點這則通知打開社區 App 接聽",
  appClickUrl({incoming:me.account,mode:type}),5,["telephone_receiver"])}
-function sendMsgPush(toAccount,text,msgId){sendPush(toAccount,
- "💬 "+me.unit+" "+me.name,text.slice(0,120),
- appClickUrl({msgFrom:me.account,msgId:msgId||""}),3,["speech_balloon"])}
+function msgClickUrl(msg){return appClickUrl({msgFrom:msg.from,msgId:msg.id,msgText:msg.text,
+ msgType:msg.type||"chat",msgTs:msg.ts})}
+function publishMsgNtfy(msg){return sendPush(msg.to,
+ "💬 "+me.unit+" "+me.name,msg.text.slice(0,200),msgClickUrl(msg),3,["speech_balloon"])}
+function publishAckNtfy(toAccount,msgId){return sendPush(toAccount,"訊息已送達","對方已收到訊息",
+ appClickUrl({ackId:msgId,ackFrom:me.account}),1,[])}
+function publishReadNtfy(toAccount,ids){return sendPush(toAccount,"訊息已讀","對方已讀訊息",
+ appClickUrl({readIds:ids.join(","),ackFrom:me.account}),1,[])}
+/* 接收方：訂閱自己主題即時收訊 + 開 App 時 poll 補齊關閉期間訊息 */
+function handleNtfyEvent(ev){if(!me||!ev||ev.event!=="message"||!ev.click)return;
+ var q;try{q=new URL(ev.click).searchParams}catch(e){return}
+ if(q.get("ackId")){markDelivered(q.get("ackId"));return}
+ if(q.get("readIds")){markReadReceipt(q.get("readIds").split(","));return}
+ var from=q.get("msgFrom"),id=q.get("msgId"),text=q.get("msgText");
+ if(!from||!id||text==null||from===me.account)return; /* 自己傳出/來電/測試推播不匯入 */
+ receiveMessage({id:id,from:from,to:me.account,text:text,type:q.get("msgType")||"chat",
+  ts:Number(q.get("msgTs"))||((ev.time||0)*1000)||Date.now(),read:false,delivered:true,pending:false,pushed:true})}
+function subscribeNtfy(){if(ntfySource||typeof EventSource==="undefined"||!me)return;
+ try{ntfySource=new EventSource("https://ntfy.sh/"+pushTopicFor(me.account)+"/sse");
+  ntfySource.onmessage=function(e){try{handleNtfyEvent(JSON.parse(e.data))}catch(err){}};
+  ntfySource.onerror=function(){/* EventSource 會自動重連 */}}catch(e){}}
+function pollNtfy(){if(!me)return;
+ fetch("https://ntfy.sh/"+pushTopicFor(me.account)+"/json?poll=1&since=12h")
+ .then(function(r){return r.ok?r.text():""}).then(function(t){if(!t)return;
+  t.split("\n").forEach(function(line){line=line.trim();if(!line)return;
+   try{handleNtfyEvent(JSON.parse(line))}catch(e){}})})
+ .catch(function(){})}
+function markDelivered(id){var m=getMsgs(),x=m.find(function(y){return y.id===id});
+ if(x&&!x.delivered){x.delivered=true;x.pending=false;setMsgs(m);
+  renderBubbles();renderChatList();renderRecords();renderRecent()}}
+function markReadReceipt(ids){var m=getMsgs(),changed=false;
+ m.forEach(function(y){if(ids.indexOf(y.id)>=0&&!y.read){y.read=true;y.delivered=true;y.pending=false;changed=true}});
+ if(changed){setMsgs(m);renderBubbles();renderRecords();renderRecent()}}
 function copyPushTopic(){var t=$("pushTopic");t.select();
  if(navigator.clipboard)navigator.clipboard.writeText(t.value);
  toast("已複製主題名稱："+t.value)}
@@ -248,6 +283,9 @@ function handlePendingIncoming(){if(!pendingIncoming||!me)return;
  toast(u.name+" 正在打給你，請保持頁面開啟等待來電畫面")}
 function handlePendingMsg(){if(!pendingMsg||!me)return;var pm=pendingMsg;pendingMsg=null;
  try{history.replaceState(null,"",location.pathname)}catch(e){}
+ if(pm.id&&pm.text!=null&&pm.from!==me.account)
+  receiveMessage({id:pm.id,from:pm.from,to:me.account,text:pm.text,type:pm.type||"chat",
+   ts:pm.ts||Date.now(),read:false,delivered:true,pending:false,pushed:true});
  highlightMsgId=pm.id;openChat(pm.from);
  toast("這是 "+userByAccount(pm.from).name+" 傳來的訊息，完整紀錄在「訊息紀錄」")}
 function allUsers(){var reg=load("ca_v1_users",[]);var map={};PRESET.concat(reg).forEach(function(u){map[u.account]=u});return Object.values(map)}
@@ -278,11 +316,15 @@ function enterApp(u){me=u;save("ca_v1_session",u.account);
  $("residentHome").style.display=isManagerSide()?"none":"";
  $("bottomNav").hidden=false;
  $("bottomRosterBtn").style.display=isManagerSide()?"":"none";
- applyFeatures();renderAll();initPeer();showTab("home");
+ applyFeatures();renderAll();initPeer();subscribeNtfy();pollNtfy();startRetryTimer();showTab("home");
  $("pushTopic").value=pushTopicFor(u.account);
  $("pushTopicLink").href="https://ntfy.sh/"+pushTopicFor(u.account);
- updateNotifyStatus();handlePendingIncoming();handlePendingMsg()}
-function logout(){$("bottomNav").hidden=true;save("ca_v1_session",null);if(peer)peer.destroy();location.reload()}
+ updateNotifyStatus();
+ if(pendingAck){if(pendingAck.id)markDelivered(pendingAck.id);
+  if(pendingAck.readIds)markReadReceipt(pendingAck.readIds);pendingAck=null;
+  try{history.replaceState(null,"",location.pathname)}catch(e){}}
+ handlePendingIncoming();handlePendingMsg()}
+function logout(){$("bottomNav").hidden=true;save("ca_v1_session",null);if(ntfySource)ntfySource.close();if(peer)peer.destroy();location.reload()}
 /* ---------- PeerJS presence / data ---------- */
 function initPeer(){if(typeof Peer==="undefined"){setOnline(false,"通話元件載入失敗，請檢查網路後重新整理");return}
  peer=new Peer(peerIdFor(me.account),{config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},
@@ -297,26 +339,32 @@ function initPeer(){if(typeof Peer==="undefined"){setOnline(false,"通話元件�
  peer.on("disconnected",function(){setOnline(false,"已斷線，嘗試重連…");try{peer.reconnect()}catch(e){}})}
 function setOnline(on,text){$("onlineDot").className="dot"+(on?" on":"");$("onlineText").textContent=text}
 function accountFromPeerId(id){return id.indexOf(PREFIX)===0?id.slice(PREFIX.length):id}
-function bindConn(conn){var acct=accountFromPeerId(conn.peer);conns[acct]=conn;
+function bindConn(conn){var acct=accountFromPeerId(conn.peer);
+ if(conns[acct]&&conns[acct].open&&conns[acct]!==conn){/* 已有可用連線，新連線仍要接 data，避免漏訊 */}
+ conns[acct]=conn;
  conn.on("open",function(){presence[acct]=true;renderRoster();renderChatList();
-  conn.send({kind:"hello",from:me.account,name:me.name,unit:me.unit});flushPendingTo(acct)});
+  try{conn.send({kind:"hello",from:me.account,name:me.name,unit:me.unit})}catch(e){}
+  flushPendingTo(acct)});
  conn.on("data",function(d){handleData(acct,d)});
- conn.on("close",function(){presence[acct]=false;delete conns[acct];renderRoster()});
- conn.on("error",function(){presence[acct]=false;renderRoster()})}
+ conn.on("close",function(){if(conns[acct]===conn){presence[acct]=false;delete conns[acct]}renderRoster()});
+ conn.on("error",function(){if(conns[acct]===conn)presence[acct]=false;renderRoster()})}
 function ensureConn(acct,timeoutMs){return new Promise(function(resolve){
  if(conns[acct]&&conns[acct].open)return resolve(conns[acct]);
- if(!peer||peer.destroyed)return resolve(null);
- var conn;try{conn=peer.connect(peerIdFor(acct),{reliable:true})}catch(e){return resolve(null)}
- bindConn(conn);var done=false;
+ if(!peer||peer.destroyed||peer.disconnected)return resolve(null);
+ var conn=conns[acct]; /* 重用連線中連線，避免每次傳訊都建新連線互相覆蓋 */
+ if(!conn){try{conn=peer.connect(peerIdFor(acct),{reliable:true})}catch(e){return resolve(null)}
+  bindConn(conn)}
+ var done=false;
  var iv=setInterval(function(){if(conn.open&&!done){done=true;clearInterval(iv);resolve(conn)}},150);
- setTimeout(function(){if(!done){done=true;clearInterval(iv);resolve(conn.open?conn:null)}},timeoutMs||6000)})}
+ setTimeout(function(){if(!done){done=true;clearInterval(iv);
+  if(!conn.open&&conns[acct]===conn)delete conns[acct];
+  resolve(conn.open?conn:null)}},timeoutMs||6000)})}
 function probeContacts(){contacts().forEach(function(u){ensureConn(u.account,5000)})}
 function handleData(fromAcct,d){if(!d||!d.kind)return;
  if(d.kind==="hello"){presence[fromAcct]=true;renderRoster();flushPendingTo(fromAcct)}
  else if(d.kind==="msg"){receiveMessage(d.msg)}
- else if(d.kind==="ack"){var m=getMsgs();var x=m.find(function(y){return y.id===d.id});
-  if(x){x.delivered=true;x.pending=false;setMsgs(m);renderBubbles();renderChatList();renderRecords();renderRecent()}}
- else if(d.kind==="read"){var m2=getMsgs();m2.forEach(function(y){if(d.ids.indexOf(y.id)>=0)y.read=true});setMsgs(m2);renderBubbles();renderRecords()}
+ else if(d.kind==="ack"){markDelivered(d.id)}
+ else if(d.kind==="read"){markReadReceipt(d.ids)}
  else if(d.kind==="features"){features=d.features;save("ca_v1_features",features);applyFeatures();toast("Admin 已更新社區功能開關")}
  else if(d.kind==="item"){var items=load(itemsKey(),[]);items.unshift(d.item);save(itemsKey(),items);renderItems()}
  else if(d.kind==="call-rejected"){finishCallUI("對方拒接")}
@@ -328,24 +376,49 @@ function inferType(x){if(x.type)return x.type;var t=x.text||"";
  if(t.indexOf("💬 管理室通知")===0)return"single";return"chat"}
 function typeLabel(t){return{chat:"一般聊天",single:"單戶訊息",broadcast:"群發公告",parcel:"包裹通知",visitor:"訪客通知"}[t]||t}
 function newMsg(to,text,type){return{id:Date.now()+"-"+Math.random().toString(36).slice(2,8),from:me.account,to:to,
- text:text,type:type||"chat",ts:Date.now(),read:false,delivered:false,pending:true}}
+ text:text,type:type||"chat",ts:Date.now(),read:false,delivered:false,pending:true,pushed:false}}
+function updateMsg(id,patch){var m=getMsgs(),x=m.find(function(y){return y.id===id});
+ if(!x)return;Object.assign(x,patch);setMsgs(m);
+ renderBubbles();renderChatList();renderRecords();renderRecent()}
+function deliverMsg(msg,forceNtfy){
+ /* 通道二 ntfy：送到推播服務就算已送出，對方開 App 後補齊；force 時重送（手動重試） */
+ if(!msg.pushed||forceNtfy)publishMsgNtfy(msg).then(function(ok){
+  if(ok)updateMsg(msg.id,{pushed:true,pending:false});
+  else updateMsg(msg.id,{pending:true})});
+ /* 通道一 PeerJS：雙方在線即時送達 */
+ ensureConn(msg.to,6000).then(function(conn){if(conn){try{conn.send({kind:"msg",msg:msg})}catch(e){}}})}
 function sendMessage(to,text,type){var msg=newMsg(to,text,type);var m=getMsgs();m.push(msg);setMsgs(m);
- sendMsgPush(to,text,msg.id);renderBubbles();renderChatList();renderRecords();renderRecent();
- ensureConn(to,6000).then(function(conn){if(conn){conn.send({kind:"msg",msg:msg})}
-  else toast("對方目前不在線，訊息已存本機待補送")});return msg}
-function receiveMessage(msg){if(!msg||msg.to!==me.account)return;var m=getMsgs();
- if(!m.some(function(x){return x.id===msg.id})){msg.pending=false;msg.delivered=true;m.push(msg);setMsgs(m)}
- ensureConn(msg.from,4000).then(function(c){if(c)c.send({kind:"ack",id:msg.id})});
+ renderBubbles();renderChatList();renderRecords();renderRecent();
+ deliverMsg(msg,false);return msg}
+function retryMsg(id){var msg=getMsgs().find(function(y){return y.id===id});
+ if(!msg)return;toast("重新傳送中…");deliverMsg(msg,true)}
+function startRetryTimer(){if(retryTimer)return;
+ retryTimer=setInterval(function(){if(!me)return;
+  getMsgs().filter(function(m){return m.from===me.account&&!m.delivered})
+   .forEach(function(m){deliverMsg(m,false)})},20000);
+ window.addEventListener("online",function(){if(me)flushPending()});
+ document.addEventListener("visibilitychange",function(){
+  if(!document.hidden&&me){pollNtfy();flushPending()}})}
+function receiveMessage(msg){if(!msg||!me||msg.to!==me.account||msg.from===me.account)return;var m=getMsgs();
+ var isNew=!m.some(function(x){return x.id===msg.id});
+ if(isNew){msg.pending=false;msg.delivered=true;msg.pushed=true;m.push(msg);
+  m.sort(function(a,b){return a.ts-b.ts});setMsgs(m)}
+ /* ack 雙通道回寄件人（同一則每開 App 只回一次，避免 poll 重複洗版） */
+ if(!ackedIds[msg.id]){ackedIds[msg.id]=1;publishAckNtfy(msg.from,msg.id);
+  ensureConn(msg.from,4000).then(function(c){if(c)try{c.send({kind:"ack",id:msg.id})}catch(e){}})}
+ if(!isNew)return; /* 去重：同一則只顯示/通知一次 */
  if(currentChat===msg.from)markRead(msg.from);
  renderChatList();renderBubbles();updateChatBadge();renderRecords();renderRecent();
  if(currentChat!==msg.from){toast(userByAccount(msg.from).name+" 傳來訊息");
   if(document.hidden)notifyLocal("💬 "+userByAccount(msg.from).unit+" "+userByAccount(msg.from).name,msg.text)}}
-function flushPending(){var tos={};getMsgs().forEach(function(m){if(m.from===me.account&&m.pending)tos[m.to]=1});
- Object.keys(tos).forEach(flushPendingTo)}
-function flushPendingTo(acct){var pending=getMsgs().filter(function(m){return m.from===me.account&&m.to===acct&&m.pending});
- if(!pending.length)return;ensureConn(acct,6000).then(function(conn){if(conn)pending.forEach(function(m){conn.send({kind:"msg",msg:m})})})}
+function flushPending(){getMsgs().filter(function(m){
+  return m.from===me.account&&!m.delivered}).forEach(function(m){deliverMsg(m,false)})}
+function flushPendingTo(acct){getMsgs().filter(function(m){
+  return m.from===me.account&&m.to===acct&&!m.delivered})
+ .forEach(function(m){deliverMsg(m,false)})}
 function markRead(acct){var m=getMsgs(),ids=[];m.forEach(function(x){if(x.from===acct&&x.to===me.account&&!x.read){x.read=true;ids.push(x.id)}});
- setMsgs(m);updateChatBadge();if(ids.length)ensureConn(acct,4000).then(function(c){if(c)c.send({kind:"read",ids:ids})})}
+ setMsgs(m);updateChatBadge();if(ids.length){publishReadNtfy(acct,ids);
+  ensureConn(acct,4000).then(function(c){if(c)try{c.send({kind:"read",ids:ids})}catch(e){}})}}
 function unreadCount(acct){return getMsgs().filter(function(m){return m.from===acct&&m.to===me.account&&!m.read}).length}
 function updateChatBadge(){var n=contacts().reduce(function(s,u){return s+unreadCount(u.account)},0);
  $("chatBadge").innerHTML=n?'<span class="unread">'+n+'</span>':""}
@@ -377,21 +450,23 @@ function renderBubbles(){if(!currentChat)return;var m=getMsgs().filter(function(
  return (x.from===me.account&&x.to===currentChat)||(x.from===currentChat&&x.to===me.account)});
  $("bubbles").innerHTML=m.map(function(x){var mine=x.from===me.account;
   var meta=new Date(x.ts).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"})+
-   (mine?(x.read?"・已讀":x.delivered?"・已送達":"・待送達"):"");
-  return '<div class="msg'+(mine?" me":"")+'">'+esc(x.text)+'<div class="meta">'+meta+'</div></div>'}).join("");
+   (mine?(x.read?"・已讀":x.delivered?"・已送達":x.pushed?"・已送出（對方開 App 後收到）":"・待發送（自動重試中）"):"");
+  var retry=(mine&&!x.delivered)?' <button class="btn2" style="padding:4px 12px" onclick="retryMsg(\''+x.id+'\')">重試傳送</button>':"";
+  return '<div class="msg'+(mine?" me":"")+'">'+esc(x.text)+'<div class="meta">'+meta+retry+'</div></div>'}).join("");
  $("bubbles").scrollTop=$("bubbles").scrollHeight}
 function sendCurrentMessage(){var t=$("msgInput").value.trim();if(!t||!currentChat)return;
  $("msgInput").value="";sendMessage(currentChat,t)}
 function setRecCat(c){recCat=c;document.querySelectorAll("#recCats button").forEach(function(b){
  b.classList.toggle("on",b.dataset.cat===c)});renderRecords()}
 function msgStatus(x){if(x.from!==me.account)return x.read?"已讀":"未讀";
- return x.read?"已讀":x.delivered?"已送達":"待送達（對方不在線，已存本機）"}
+ return x.read?"已讀":x.delivered?"已送達":x.pushed?"已送出（對方開 App 後收到）":"待發送（目前連不上推播服務，自動重試中）"}
 function recItemHtml(x){var mine=x.from===me.account;var other=userByAccount(mine?x.to:x.from);
- return '<button class="recItem'+(highlightMsgId===x.id?" hl":"")+'" onclick="openChat(\''+other.account+'\')">'+
+ return '<div class="recItem'+(highlightMsgId===x.id?" hl":"")+'" onclick="openChat(\''+other.account+'\')">'+
  '<span class="'+(mine?"dirOut":"dirIn")+'">'+(mine?"➡️ 我傳出":"⬅️ 對方傳來")+'</span> '+
  '<b>'+esc(other.unit)+' '+esc(other.name)+'</b> <span class="badge">'+typeLabel(inferType(x))+'</span>'+
  '<div style="margin:8px 0;font-size:1.05em">'+esc(x.text)+'</div>'+
- '<div class="muted">'+new Date(x.ts).toLocaleString("zh-TW")+'・狀態：'+msgStatus(x)+'</div></button>'}
+ '<div class="muted">'+new Date(x.ts).toLocaleString("zh-TW")+'・狀態：'+msgStatus(x)+'</div>'+
+ (mine&&!x.delivered?'<button class="btn2" style="margin-top:8px" onclick="event.stopPropagation();retryMsg(\''+x.id+'\')">重試傳送</button>':"")+'</div>'}
 function renderRecords(){if(!me||!$("recList"))return;
  var sel=$("recUnit"),cur=sel.value;
  var accts={};getMsgs().forEach(function(x){accts[x.from===me.account?x.to:x.from]=1});
