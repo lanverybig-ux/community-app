@@ -27,7 +27,7 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 .msg.me{float:right;background:#c9efe4}.msg .meta{font-size:.75em;color:var(--muted);margin-top:4px}
 .big{font-size:1.25em;padding:20px;width:100%}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.grid2{grid-template-columns:1fr}}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#14201e;color:#fff;padding:12px 18px;border-radius:99px;z-index:99;display:none;max-width:92vw;text-align:center}
-#backRoster{position:fixed;right:16px;bottom:22px;z-index:50;background:var(--dark);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#backRoster{position:fixed;right:16px;bottom:92px;z-index:50;background:var(--dark);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #callOverlay{position:fixed;inset:0;background:#06231f;color:#fff;z-index:100;display:none;padding:20px;text-align:center}
 #remoteVideo{width:100%;height:58vh;object-fit:cover;background:#000;border-radius:18px}
 #localVideo{width:110px;height:150px;object-fit:cover;border-radius:14px;position:absolute;right:28px;top:28px;border:2px solid #fff;background:#000}
@@ -36,6 +36,15 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 .switchRow{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
 .switchRow input{width:28px;height:28px}
 .testAcct{width:100%;text-align:left;margin:6px 0;background:var(--soft);color:var(--dark)}
+.msg{float:left}.bubbles:after{content:"";display:block;clear:both}
+#bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:2px solid var(--line);display:flex;gap:6px;padding:8px}
+#bottomNav button{flex:1;font-size:1.05em;padding:14px 4px;background:var(--soft);color:var(--dark)}
+#bottomNav button.on{background:var(--dark);color:#fff}
+.recItem{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;background:#fff;cursor:pointer;text-align:left;width:100%}
+.recItem.hl{border-color:var(--amber);background:#fff7e6}
+.dirOut{color:var(--teal);font-weight:900}.dirIn{color:var(--amber);font-weight:900}
+.catBtns{display:flex;gap:8px;flex-wrap:wrap}.catBtns button{background:#fff;border:1.5px solid var(--line)}
+.catBtns button.on{background:var(--dark);color:#fff}
 </style></head><body>
 <div id="loginView" class="wrap">
  <div class="card"><h1>🏠 社區通訊 App</h1><p class="muted">正式版第一版（測試）・會員登入・訊息／語音／影像，像 LINE 專供社區使用。</p>
@@ -60,6 +69,7 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 <div class="row"><button class="btn grow" id="incomingCallbackBtn">回撥</button><button class="btn2 grow" onclick="document.getElementById('incomingBanner').hidden=true">關閉</button></div></div>
 <nav class="tabs">
 <button data-tab="home" onclick="showTab('home')">首頁</button>
+<button data-tab="records" onclick="showTab('records')">📋 訊息紀錄</button>
 <button data-tab="chat" onclick="showTab('chat')">聊天 <span id="chatBadge"></span></button>
 <button data-tab="roster" id="rosterTab" onclick="showTab('roster')">住戶名冊</button>
 <button data-tab="admin" id="adminTab" onclick="showTab('admin')">Admin 後台</button>
@@ -70,7 +80,11 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
  <div class="grid2"><button class="btn big" id="callManagerVoice" onclick="startDirectCall('manager','voice')">📞 語音通話</button>
  <button class="btnAmber big" id="callManagerVideo" onclick="startDirectCall('manager','video')">🎥 影像通話</button></div>
  <button class="btn2 big" style="margin-top:12px" onclick="openChat('manager')">💬 傳訊息給管理室</button></div>
- <div class="card"><h2>我的通知紀錄</h2><div id="myItems" class="muted">尚無紀錄</div></div>
+ <div class="card" style="border:2px solid var(--teal)"><h2>📋 訊息紀錄（傳出與收到都在這裡查）</h2>
+<p class="muted">你傳出的、對方傳來的、單戶通知、群發公告、包裹與訪客通知，全部在這裡檢查。</p>
+<button class="btn big" onclick="showTab('records')">打開訊息紀錄</button>
+<div id="recentMsgs" style="margin-top:10px"></div></div>
+<div class="card"><h2>我的通知紀錄</h2><div id="myItems" class="muted">尚無紀錄</div></div>
  <div class="card" id="pushCard"><h2>🔔 來電推播設定（沒開頁面也響）</h2>
  <p>只要設定一次，之後管理室或住戶打給你、傳訊息給你，就算沒開這個頁面，手機也會跳通知。點通知就會打開 App 接聽。</p>
  <ol style="line-height:1.9;padding-left:22px">
@@ -96,6 +110,21 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
  <div class="bubbles" id="bubbles"></div>
  <div class="row"><input id="msgInput" class="grow" placeholder="輸入訊息" onkeydown="if(event.key==='Enter')sendCurrentMessage()">
  <button class="btn" onclick="sendCurrentMessage()">送出</button></div></div>
+</section>
+
+<section id="tab-records" hidden>
+ <div class="card"><h2>📋 訊息紀錄查詢</h2>
+ <p class="muted">傳出與收到的訊息都在這裡，依時間新到舊。點任一筆可進到與該住戶的對話看完整上下文。訊息目前存在這支手機，雲端查詢是下一階段。</p>
+ <div class="catBtns" id="recCats">
+ <button data-cat="all" class="on" onclick="setRecCat('all')">全部訊息</button>
+ <button data-cat="chat" onclick="setRecCat('chat')">一般聊天</button>
+ <button data-cat="single" onclick="setRecCat('single')">單戶訊息</button>
+ <button data-cat="broadcast" onclick="setRecCat('broadcast')">群發公告</button>
+ <button data-cat="parcel" onclick="setRecCat('parcel')">包裹通知</button>
+ <button data-cat="visitor" onclick="setRecCat('visitor')">訪客通知</button></div>
+ <label>搜尋關鍵字</label><input id="recSearch" placeholder="輸入訊息內容關鍵字" oninput="renderRecords()">
+ <label>依戶別篩選</label><select id="recUnit" onchange="renderRecords()"><option value="">全部戶別</option></select>
+ <p class="muted" id="recCount"></p><div id="recList"></div></div>
 </section>
 
 <section id="tab-roster" hidden>
@@ -126,6 +155,12 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 </div></section>
 </div></div>
 
+<nav id="bottomNav" hidden>
+<button data-tab="home" onclick="showTab('home')">🏠 首頁</button>
+<button data-tab="records" onclick="showTab('records')">📋 訊息紀錄</button>
+<button data-tab="chat" onclick="showTab('chat')">💬 聊天</button>
+<button data-tab="roster" id="bottomRosterBtn" onclick="showTab('roster')">👥 名冊</button>
+</nav>
 <button id="backRoster" hidden onclick="document.getElementById('rosterCard').scrollIntoView({behavior:'smooth'})">↑ 回名冊</button>
 <div id="toast"></div>
 
@@ -151,9 +186,10 @@ var PRESET=[
 var me=null,peer=null,conns={},presence={},currentChat=null,targets={parcel:null,visitor:null,notice:null};
 var features=load("ca_v1_features",{voice:true,video:true,chat:true,sms:false});
 var call={media:null,stream:null,timer:null,seconds:0,incoming:null,target:null,type:"voice",cancelled:false};
-var pendingIncoming=null,ringTimer=null,audioCtx=null;
+var pendingIncoming=null,pendingMsg=null,highlightMsgId=null,recCat="all",ringTimer=null,audioCtx=null;
 (function(){var q=new URLSearchParams(location.search);
- if(q.get("incoming"))pendingIncoming={from:q.get("incoming"),mode:q.get("mode")||"voice",ts:Date.now()}})();
+ if(q.get("incoming"))pendingIncoming={from:q.get("incoming"),mode:q.get("mode")||"voice",ts:Date.now()};
+ if(q.get("msgFrom"))pendingMsg={from:q.get("msgFrom"),id:q.get("msgId")||null}})();
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -172,8 +208,9 @@ function sendCallPush(toAccount,type){sendPush(toAccount,
  "📞 "+me.unit+" "+me.name+" 打給你",
  (type==="video"?"影像視訊來電":"語音來電")+"，點這則通知打開社區 App 接聽",
  appClickUrl({incoming:me.account,mode:type}),5,["telephone_receiver"])}
-function sendMsgPush(toAccount,text){sendPush(toAccount,
- "💬 "+me.unit+" "+me.name,text.slice(0,120),appClickUrl(),3,["speech_balloon"])}
+function sendMsgPush(toAccount,text,msgId){sendPush(toAccount,
+ "💬 "+me.unit+" "+me.name,text.slice(0,120),
+ appClickUrl({msgFrom:me.account,msgId:msgId||""}),3,["speech_balloon"])}
 function copyPushTopic(){var t=$("pushTopic");t.select();
  if(navigator.clipboard)navigator.clipboard.writeText(t.value);
  toast("已複製主題名稱："+t.value)}
@@ -209,6 +246,10 @@ function handlePendingIncoming(){if(!pendingIncoming||!me)return;
   startDirectCall(inc.from,inc.mode==="video"?"video":"voice")};
  $("incomingBanner").hidden=false;showTab("home");
  toast(u.name+" 正在打給你，請保持頁面開啟等待來電畫面")}
+function handlePendingMsg(){if(!pendingMsg||!me)return;var pm=pendingMsg;pendingMsg=null;
+ try{history.replaceState(null,"",location.pathname)}catch(e){}
+ highlightMsgId=pm.id;openChat(pm.from);
+ toast("這是 "+userByAccount(pm.from).name+" 傳來的訊息，完整紀錄在「訊息紀錄」")}
 function allUsers(){var reg=load("ca_v1_users",[]);var map={};PRESET.concat(reg).forEach(function(u){map[u.account]=u});return Object.values(map)}
 function userByAccount(a){return allUsers().find(function(u){return u.account===a})||{account:a,name:a,unit:"",role:"resident"}}
 function isManagerSide(){return me&&(me.role==="admin"||me.role==="manager")}
@@ -235,11 +276,13 @@ function enterApp(u){me=u;save("ca_v1_session",u.account);
  $("rosterTab").style.display=isManagerSide()?"":"none";
  $("adminTab").style.display=u.role==="admin"?"":"none";
  $("residentHome").style.display=isManagerSide()?"none":"";
- applyFeatures();renderAll();initPeer();showTab(isManagerSide()?"roster":"home");
+ $("bottomNav").hidden=false;
+ $("bottomRosterBtn").style.display=isManagerSide()?"":"none";
+ applyFeatures();renderAll();initPeer();showTab("home");
  $("pushTopic").value=pushTopicFor(u.account);
  $("pushTopicLink").href="https://ntfy.sh/"+pushTopicFor(u.account);
- updateNotifyStatus();handlePendingIncoming()}
-function logout(){save("ca_v1_session",null);if(peer)peer.destroy();location.reload()}
+ updateNotifyStatus();handlePendingIncoming();handlePendingMsg()}
+function logout(){$("bottomNav").hidden=true;save("ca_v1_session",null);if(peer)peer.destroy();location.reload()}
 /* ---------- PeerJS presence / data ---------- */
 function initPeer(){if(typeof Peer==="undefined"){setOnline(false,"通話元件載入失敗，請檢查網路後重新整理");return}
  peer=new Peer(peerIdFor(me.account),{config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},
@@ -272,24 +315,29 @@ function handleData(fromAcct,d){if(!d||!d.kind)return;
  if(d.kind==="hello"){presence[fromAcct]=true;renderRoster();flushPendingTo(fromAcct)}
  else if(d.kind==="msg"){receiveMessage(d.msg)}
  else if(d.kind==="ack"){var m=getMsgs();var x=m.find(function(y){return y.id===d.id});
-  if(x){x.delivered=true;x.pending=false;setMsgs(m);renderBubbles();renderChatList()}}
- else if(d.kind==="read"){var m2=getMsgs();m2.forEach(function(y){if(d.ids.indexOf(y.id)>=0)y.read=true});setMsgs(m2);renderBubbles()}
+  if(x){x.delivered=true;x.pending=false;setMsgs(m);renderBubbles();renderChatList();renderRecords();renderRecent()}}
+ else if(d.kind==="read"){var m2=getMsgs();m2.forEach(function(y){if(d.ids.indexOf(y.id)>=0)y.read=true});setMsgs(m2);renderBubbles();renderRecords()}
  else if(d.kind==="features"){features=d.features;save("ca_v1_features",features);applyFeatures();toast("Admin 已更新社區功能開關")}
  else if(d.kind==="item"){var items=load(itemsKey(),[]);items.unshift(d.item);save(itemsKey(),items);renderItems()}
  else if(d.kind==="call-rejected"){finishCallUI("對方拒接")}
  else if(d.kind==="call-ended"){finishCallUI("對方已掛斷")}}
 /* ---------- messages ---------- */
-function newMsg(to,text){return{id:Date.now()+"-"+Math.random().toString(36).slice(2,8),from:me.account,to:to,
- text:text,ts:Date.now(),read:false,delivered:false,pending:true}}
-function sendMessage(to,text){var msg=newMsg(to,text);var m=getMsgs();m.push(msg);setMsgs(m);sendMsgPush(to,text);
- renderBubbles();renderChatList();
+function inferType(x){if(x.type)return x.type;var t=x.text||"";
+ if(t.indexOf("📦 包裹")===0)return"parcel";if(t.indexOf("🚪 訪客")===0)return"visitor";
+ if(t.indexOf("📣 社區公告")===0)return"broadcast";
+ if(t.indexOf("💬 管理室通知")===0)return"single";return"chat"}
+function typeLabel(t){return{chat:"一般聊天",single:"單戶訊息",broadcast:"群發公告",parcel:"包裹通知",visitor:"訪客通知"}[t]||t}
+function newMsg(to,text,type){return{id:Date.now()+"-"+Math.random().toString(36).slice(2,8),from:me.account,to:to,
+ text:text,type:type||"chat",ts:Date.now(),read:false,delivered:false,pending:true}}
+function sendMessage(to,text,type){var msg=newMsg(to,text,type);var m=getMsgs();m.push(msg);setMsgs(m);
+ sendMsgPush(to,text,msg.id);renderBubbles();renderChatList();renderRecords();renderRecent();
  ensureConn(to,6000).then(function(conn){if(conn){conn.send({kind:"msg",msg:msg})}
   else toast("對方目前不在線，訊息已存本機待補送")});return msg}
 function receiveMessage(msg){if(!msg||msg.to!==me.account)return;var m=getMsgs();
  if(!m.some(function(x){return x.id===msg.id})){msg.pending=false;msg.delivered=true;m.push(msg);setMsgs(m)}
  ensureConn(msg.from,4000).then(function(c){if(c)c.send({kind:"ack",id:msg.id})});
  if(currentChat===msg.from)markRead(msg.from);
- renderChatList();renderBubbles();updateChatBadge();
+ renderChatList();renderBubbles();updateChatBadge();renderRecords();renderRecent();
  if(currentChat!==msg.from){toast(userByAccount(msg.from).name+" 傳來訊息");
   if(document.hidden)notifyLocal("💬 "+userByAccount(msg.from).unit+" "+userByAccount(msg.from).name,msg.text)}}
 function flushPending(){var tos={};getMsgs().forEach(function(m){if(m.from===me.account&&m.pending)tos[m.to]=1});
@@ -302,15 +350,20 @@ function unreadCount(acct){return getMsgs().filter(function(m){return m.from===a
 function updateChatBadge(){var n=contacts().reduce(function(s,u){return s+unreadCount(u.account)},0);
  $("chatBadge").innerHTML=n?'<span class="unread">'+n+'</span>':""}
 /* ---------- UI ---------- */
-function showTab(t){["home","chat","roster","admin"].forEach(function(x){$("tab-"+x).hidden=x!==t});
- document.querySelectorAll(".tabs button").forEach(function(b){b.classList.toggle("on",b.dataset.tab===t)});
- $("backRoster").hidden=t!=="roster";if(t==="chat")renderChatList();if(t==="roster"){renderRoster();updateBroadcastPreview()}}
-function renderAll(){renderRoster();renderChatList();renderItems();updateChatBadge();updateBroadcastPreview()}
+function showTab(t){["home","chat","records","roster","admin"].forEach(function(x){$("tab-"+x).hidden=x!==t});
+ document.querySelectorAll(".tabs button,#bottomNav button").forEach(function(b){b.classList.toggle("on",b.dataset.tab===t)});
+ $("backRoster").hidden=t!=="roster";
+ if(t==="chat")renderChatList();if(t==="records")renderRecords();
+ if(t==="home")renderRecent();
+ if(t==="roster"){renderRoster();updateBroadcastPreview()}
+ window.scrollTo(0,0)}
+function renderAll(){renderRoster();renderChatList();renderItems();updateChatBadge();updateBroadcastPreview();renderRecords();renderRecent()}
 function lastMsg(acct){var m=getMsgs().filter(function(x){return x.from===acct||x.to===acct});return m[m.length-1]}
 function renderChatList(){if(!me)return;$("chatList").innerHTML=contacts().map(function(u){var lm=lastMsg(u.account),n=unreadCount(u.account);
  return '<div class="chatItem" onclick="openChat(\''+u.account+'\')"><div class="avatar">'+esc(u.name[0]||"?")+'</div>'+
  '<div class="grow"><b>'+esc(u.unit)+' '+esc(u.name)+'</b> <span class="dot'+(presence[u.account]?" on":"")+'"></span>'+
- '<div class="muted">'+esc(lm?lm.text:"尚無訊息")+'</div></div>'+(n?'<span class="unread">'+n+'</span>':"")+'</div>'}).join("")||'<p class="muted">目前沒有可聊天的對象</p>';
+ '<div class="muted">'+esc(lm?((lm.from===me.account?"我：":"")+lm.text):"尚無訊息")+'</div>'+
+ (lm?'<div class="muted">'+new Date(lm.ts).toLocaleString("zh-TW")+'</div>':"")+'</div>'+(n?'<span class="unread">'+n+'</span>':"")+'</div>'}).join("")||'<p class="muted">目前沒有可聊天的對象</p>';
  updateChatBadge()}
 function openChat(acct){currentChat=acct;showTab("chat");$("chatListCard").hidden=true;$("chatRoomCard").hidden=false;
  var u=userByAccount(acct);$("chatTitle").textContent=u.unit+" "+u.name;
@@ -329,6 +382,36 @@ function renderBubbles(){if(!currentChat)return;var m=getMsgs().filter(function(
  $("bubbles").scrollTop=$("bubbles").scrollHeight}
 function sendCurrentMessage(){var t=$("msgInput").value.trim();if(!t||!currentChat)return;
  $("msgInput").value="";sendMessage(currentChat,t)}
+function setRecCat(c){recCat=c;document.querySelectorAll("#recCats button").forEach(function(b){
+ b.classList.toggle("on",b.dataset.cat===c)});renderRecords()}
+function msgStatus(x){if(x.from!==me.account)return x.read?"已讀":"未讀";
+ return x.read?"已讀":x.delivered?"已送達":"待送達（對方不在線，已存本機）"}
+function recItemHtml(x){var mine=x.from===me.account;var other=userByAccount(mine?x.to:x.from);
+ return '<button class="recItem'+(highlightMsgId===x.id?" hl":"")+'" onclick="openChat(\''+other.account+'\')">'+
+ '<span class="'+(mine?"dirOut":"dirIn")+'">'+(mine?"➡️ 我傳出":"⬅️ 對方傳來")+'</span> '+
+ '<b>'+esc(other.unit)+' '+esc(other.name)+'</b> <span class="badge">'+typeLabel(inferType(x))+'</span>'+
+ '<div style="margin:8px 0;font-size:1.05em">'+esc(x.text)+'</div>'+
+ '<div class="muted">'+new Date(x.ts).toLocaleString("zh-TW")+'・狀態：'+msgStatus(x)+'</div></button>'}
+function renderRecords(){if(!me||!$("recList"))return;
+ var sel=$("recUnit"),cur=sel.value;
+ var accts={};getMsgs().forEach(function(x){accts[x.from===me.account?x.to:x.from]=1});
+ sel.innerHTML='<option value="">全部戶別</option>'+Object.keys(accts).map(function(a){
+  var u=userByAccount(a);return '<option value="'+a+'">'+esc(u.unit+" "+u.name)+'</option>'}).join("");
+ sel.value=cur;
+ var q=($("recSearch").value||"").trim();
+ var list=getMsgs().slice().sort(function(a,b){return b.ts-a.ts}).filter(function(x){
+  if(recCat!=="all"&&inferType(x)!==recCat)return false;
+  var other=x.from===me.account?x.to:x.from;
+  if(sel.value&&other!==sel.value)return false;
+  if(q&&(x.text+" "+userByAccount(other).unit+" "+userByAccount(other).name).indexOf(q)<0)return false;
+  return true});
+ $("recCount").textContent="共 "+list.length+" 則（點任一筆進對話看完整上下文）";
+ $("recList").innerHTML=list.length?list.map(recItemHtml).join(""):
+  '<p class="muted">這個分類目前沒有訊息。傳出或收到訊息後會立刻出現在這裡。</p>'}
+function renderRecent(){if(!me||!$("recentMsgs"))return;
+ var list=getMsgs().slice().sort(function(a,b){return b.ts-a.ts}).slice(0,3);
+ $("recentMsgs").innerHTML=list.length?'<p class="muted">最近訊息：</p>'+list.map(recItemHtml).join(""):
+  '<p class="muted">目前還沒有訊息，傳出或收到後會顯示在這裡。</p>'}
 function residents(){return allUsers().filter(function(u){return u.role==="resident"})}
 function renderRoster(){if(!me||!isManagerSide())return;var q=($("rosterSearch").value||"").trim();
  $("roster").innerHTML=residents().filter(function(u){return !q||(u.unit+u.name).indexOf(q)>=0}).map(function(u){
@@ -351,19 +434,19 @@ function submitItem(kind){var acct=targets[kind];if(!acct){toast("請先在名�
  var full=label+"："+text+(note?"（備註："+note+"）":"");
  var item={kind:kind,text:full,ts:Date.now(),to:acct};
  var items=load(itemsKey(),[]);items.unshift(item);save(itemsKey(),items);renderItems();
- sendMessage(acct,full);
+ sendMessage(acct,full,kind);
  ensureConn(acct,5000).then(function(c){if(c)c.send({kind:"item",item:item})});
  $(kind+"Text").value="";$(kind+"Note").value="";toast("已登記並通知 "+userByAccount(acct).name)}
 function submitNotice(){var acct=targets.notice;if(!acct){toast("請先在名冊點一戶");return}
  var t=$("noticeText").value.trim();if(!t)return;$("noticeText").value="";
- sendMessage(acct,"💬 管理室通知："+t);toast("已送出單戶訊息通知")}
+ sendMessage(acct,"💬 管理室通知："+t,"single");toast("已送出單戶訊息通知，可到「訊息紀錄」檢查")}
 function broadcastTargets(){var s=$("broadcastScope").value;
  return residents().filter(function(u){return s==="all"||(s==="unpaid"&&u.unpaid)||(s==="unclaimed"&&u.unclaimed)})}
 function updateBroadcastPreview(){if(!$("broadcastPreview"))return;
  $("broadcastPreview").textContent="將傳給 "+broadcastTargets().length+" 戶（每戶各自收到，看不到其他人）"}
 function submitBroadcast(){var t=$("broadcastText").value.trim();if(!t){toast("請輸入公告內容");return}
- var list=broadcastTargets();list.forEach(function(u){sendMessage(u.account,"📣 社區公告："+t)});
- $("broadcastText").value="";toast("已群發給 "+list.length+" 戶")}
+ var list=broadcastTargets();list.forEach(function(u){sendMessage(u.account,"📣 社區公告："+t,"broadcast")});
+ $("broadcastText").value="";toast("已群發給 "+list.length+" 戶，可到「訊息紀錄」檢查每戶送出內容")}
 function renderItems(){if(!me)return;var items=load(itemsKey(),[]);
  $("myItems").innerHTML=items.length?items.slice(0,20).map(function(i){
   return "<p>"+esc(i.text)+'<br><span class="muted">'+new Date(i.ts).toLocaleString("zh-TW")+"</span></p>"}).join(""):"尚無紀錄"}
