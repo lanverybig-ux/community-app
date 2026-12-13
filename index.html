@@ -45,8 +45,13 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 .dirOut{color:var(--teal);font-weight:900}.dirIn{color:var(--amber);font-weight:900}
 .catBtns{display:flex;gap:8px;flex-wrap:wrap}.catBtns button{background:#fff;border:1.5px solid var(--line)}
 .catBtns button.on{background:var(--dark);color:#fff}
-.composer{display:flex;gap:8px;align-items:center}.composer input{margin:0}
+.composer{display:flex;flex-direction:column;gap:8px}
+.composerRow{display:flex;gap:8px;align-items:flex-end}
+.composerRow textarea{flex:1;margin:0;font-size:18px;line-height:1.45;min-height:54px;max-height:140px;resize:none;padding:13px 14px}
+.composerRow .btn{flex:none;min-height:54px;padding:12px 22px;font-size:18px}
+.toolRow{display:flex;gap:8px;align-items:center}
 .toolBtn{flex:none;width:54px;height:54px;padding:0;font-size:26px;background:var(--soft);color:var(--dark)}
+.photoPending{padding:22px 16px;text-align:center;color:var(--muted);font-weight:700;min-width:180px}
 .panel{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;background:#fbfdfd}
 .emojiGrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
 .emojiGrid button{font-size:28px;padding:10px 0;background:#fff;border:1px solid var(--line)}
@@ -126,11 +131,15 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
  <button class="btn" id="chatVoiceBtn">語音</button><button class="btnAmber" id="chatVideoBtn">視訊</button></div>
  <div class="bubbles" id="bubbles"></div>
  <div class="composer">
+ <div class="composerRow">
+ <textarea id="msgInput" rows="1" placeholder="輸入訊息" oninput="autoGrowInput()"
+  onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendCurrentMessage()}"></textarea>
+ <button class="btn" onclick="sendCurrentMessage()">送出</button></div>
+ <div class="toolRow">
  <button class="toolBtn" title="表情符號" aria-label="表情符號" onclick="togglePanel('emojiPanel')">😊</button>
  <button class="toolBtn" title="貼圖" aria-label="貼圖" onclick="togglePanel('stickerPanel')">🎁</button>
  <button class="toolBtn" title="照片" aria-label="照片" onclick="togglePanel('photoPanel')">📷</button>
- <input id="msgInput" class="grow" placeholder="輸入訊息" onkeydown="if(event.key==='Enter')sendCurrentMessage()">
- <button class="btn" onclick="sendCurrentMessage()">送出</button></div>
+ <span class="muted">表情／貼圖／照片</span></div></div>
  <div class="panel" id="emojiPanel" hidden><b>表情符號</b><span class="muted">（點選加到訊息裡）</span>
  <div class="emojiGrid" id="emojiGrid" style="margin-top:10px"></div></div>
  <div class="panel" id="stickerPanel" hidden><b>社區貼圖</b><span class="muted">（點一下直接送出，可連送）</span>
@@ -226,6 +235,7 @@ var features=load("ca_v1_features",{voice:true,video:true,chat:true,sms:false});
 var call={media:null,stream:null,timer:null,seconds:0,incoming:null,target:null,type:"voice",cancelled:false};
 var pendingIncoming=null,pendingMsg=null,highlightMsgId=null,recCat="all",ringTimer=null,audioCtx=null;
 var ntfySource=null,retryTimer=null,ackedIds={},pendingAck=null,photoInbox={},pendingPhoto=null;
+var photoSending={},photoReadyWaiters={},photoAckWaiters={},photoPlaceholderTimers={};
 (function(){var q=new URLSearchParams(location.search);
  if(q.get("incoming"))pendingIncoming={from:q.get("incoming"),mode:q.get("mode")||"voice",ts:Date.now()};
  if(q.get("ackId"))pendingAck={id:q.get("ackId")};
@@ -277,10 +287,9 @@ function handleNtfyEvent(ev){if(!me||!ev||ev.event!=="message"||!ev.click)return
  if(q.get("readIds")){markReadReceipt(q.get("readIds").split(","));return}
  var from=q.get("msgFrom"),id=q.get("msgId"),text=q.get("msgText"),kind=q.get("msgKind")||"text";
  if(!from||!id||from===me.account)return; /* 自己傳出/來電/測試推播不匯入 */
- if(kind==="photo"){ /* 照片只走直接連線補送，推播僅通知；不建立假訊息 */
-  if(!getMsgs().some(function(x){return x.id===id})&&!ackedIds["photo-note-"+id]){
-   ackedIds["photo-note-"+id]=1;
-   toast(userByAccount(from).name+" 傳了一張照片，雙方同時開著 App 時會自動補送進來")}
+ if(kind==="photo"){ /* 照片內容不走公開推播；先在對話放「傳送中」佔位，照片到達後替換 */
+  upsertPhotoPlaceholder({id:id,from:from,to:me.account,text:"[照片]",contentType:"photo",
+   type:q.get("msgType")||"chat",ts:Number(q.get("msgTs"))||((ev.time||0)*1000)||Date.now()});
   return}
  if(kind==="sticker"){receiveMessage({id:id,from:from,to:me.account,
    text:"[貼圖] "+(q.get("stickerEmoji")||"")+" "+(q.get("stickerLabel")||""),
@@ -301,9 +310,12 @@ function pollNtfy(){if(!me)return;
    try{handleNtfyEvent(JSON.parse(line))}catch(e){}})})
  .catch(function(){})}
 function markDelivered(id){var m=getMsgs(),x=m.find(function(y){return y.id===id});
- if(x&&!x.delivered){x.delivered=true;x.pending=false;setMsgs(m);
+ if(photoAckWaiters[id]){var w=photoAckWaiters[id];delete photoAckWaiters[id];w(true)}
+ if(x&&(!x.delivered||x.sending)){x.delivered=true;x.pending=false;x.sending=false;setMsgs(m);
   renderBubbles();renderChatList();renderRecords();renderRecent()}}
-function markReadReceipt(ids){var m=getMsgs(),changed=false;
+function markReadReceipt(ids){ids.forEach(function(id){
+  if(photoAckWaiters[id]){var w=photoAckWaiters[id];delete photoAckWaiters[id];w(true)}});
+ var m=getMsgs(),changed=false;
  m.forEach(function(y){if(ids.indexOf(y.id)>=0&&!y.read){y.read=true;y.delivered=true;y.pending=false;changed=true}});
  if(changed){setMsgs(m);renderBubbles();renderRecords();renderRecent()}}
 function copyPushTopic(){var t=$("pushTopic");t.select();
@@ -350,9 +362,11 @@ function handlePendingMsg(){if(!pendingMsg||!me)return;var pm=pendingMsg;pending
  else if(pm.id&&pm.text!=null&&pm.from!==me.account&&pm.contentType!=="photo")
   receiveMessage({id:pm.id,from:pm.from,to:me.account,text:pm.text,contentType:"text",type:pm.type||"chat",
    ts:pm.ts||Date.now(),read:false,delivered:true,pending:false,pushed:true});
+ if(pm.id&&pm.contentType==="photo"&&pm.from!==me.account)
+  upsertPhotoPlaceholder({id:pm.id,from:pm.from,to:me.account,text:"[照片]",contentType:"photo",
+   type:pm.type||"chat",ts:pm.ts||Date.now()});
  highlightMsgId=pm.id;openChat(pm.from);
- toast(pm.contentType==="photo"?userByAccount(pm.from).name+" 傳了一張照片，照片會在雙方同時開著 App 時自動補送進來":
-  "這是 "+userByAccount(pm.from).name+" 傳來的訊息，完整紀錄在「訊息紀錄」")}
+ if(pm.contentType!=="photo")toast("這是 "+userByAccount(pm.from).name+" 傳來的訊息，完整紀錄在「訊息紀錄」")}
 function allUsers(){var reg=load("ca_v1_users",[]);var map={};PRESET.concat(reg).forEach(function(u){map[u.account]=u});return Object.values(map)}
 function userByAccount(a){return allUsers().find(function(u){return u.account===a})||{account:a,name:a,unit:"",role:"resident"}}
 function isManagerSide(){return me&&(me.role==="admin"||me.role==="manager")}
@@ -396,6 +410,8 @@ function enterApp(u){me=u;save("ca_v1_session",u.account);
  if(pendingAck){if(pendingAck.id)markDelivered(pendingAck.id);
   if(pendingAck.readIds)markReadReceipt(pendingAck.readIds);pendingAck=null;
   try{history.replaceState(null,"",location.pathname)}catch(e){}}
+ getMsgs().forEach(function(x){if(x.sending)updateMsg(x.id,{sending:false});
+  if(x.contentType==="photo"&&!x.photo&&x.from!==me.account)schedulePhotoPlaceholderTimeout(x.id)});
  handlePendingIncoming();handlePendingMsg()}
 function logout(){$("bottomNav").hidden=true;save("ca_v1_session",null);if(ntfySource)ntfySource.close();if(peer)peer.destroy();location.reload()}
 /* ---------- PeerJS presence / data ---------- */
@@ -436,11 +452,12 @@ function probeContacts(){contacts().forEach(function(u){ensureConn(u.account,500
 function handleData(fromAcct,d){if(!d||!d.kind)return;
  if(d.kind==="hello"){presence[fromAcct]=true;renderRoster();flushPendingTo(fromAcct)}
  else if(d.kind==="msg"){receiveMessage(d.msg)}
- else if(d.kind==="photo-meta"){photoInbox[d.msg.id]={msg:d.msg,total:d.total,parts:{},got:0}}
- else if(d.kind==="photo-chunk"){var box=photoInbox[d.id];
-  if(box&&box.parts[d.index]==null){box.parts[d.index]=d.data;box.got++;
-   if(box.got>=box.total){var full="";for(var i=0;i<box.total;i++)full+=box.parts[i]||"";
-    delete photoInbox[d.id];box.msg.photo=full;receiveMessage(box.msg)}}}
+ else if(d.kind==="photo-meta"){handlePhotoMeta(fromAcct,d)}
+ else if(d.kind==="photo-chunk"){handlePhotoChunk(fromAcct,d)}
+ else if(d.kind==="photo-ready"){var w=photoReadyWaiters[d.id];
+  if(w){delete photoReadyWaiters[d.id];w(d.received||[])}}
+ else if(d.kind==="photo-resend"){var sm=getMsgs().find(function(y){return y.id===d.id});
+  if(sm&&sm.photo&&sm.from===me.account)sendPhotoReliable(sm,d.missing)}
  else if(d.kind==="ack"){markDelivered(d.id)}
  else if(d.kind==="read"){markReadReceipt(d.ids)}
  else if(d.kind==="features"){features=d.features;save("ca_v1_features",features);applyFeatures();toast("Admin 已更新社區功能開關")}
@@ -465,19 +482,123 @@ function deliverMsg(msg,forceNtfy){
   if(ok)updateMsg(msg.id,{pushed:true,pending:false});
   else updateMsg(msg.id,{pending:true})});
  /* 通道一 PeerJS：雙方在線即時送達；照片分段傳送避免單包太大 */
+ if(msg.contentType==="photo"&&msg.photo){sendPhotoReliable(msg);return}
  ensureConn(msg.to,6000).then(function(conn){if(!conn)return;
-  try{if(msg.contentType==="photo"&&msg.photo){
-    var meta=Object.assign({},msg);delete meta.photo;
-    var size=32768,total=Math.ceil(msg.photo.length/size);
-    conn.send({kind:"photo-meta",msg:meta,total:total});
-    for(var i=0;i<total;i++)conn.send({kind:"photo-chunk",id:msg.id,index:i,
-     data:msg.photo.slice(i*size,(i+1)*size)});
-   }else conn.send({kind:"msg",msg:msg})}catch(e){}})}
+  try{conn.send({kind:"msg",msg:msg})}catch(e){}})}
+
+/* ---------- 照片可靠傳輸：小分段＋節流＋ready/missing 補送＋ack 逾時重試 ---------- */
+function sleepMs(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function upsertPhotoPlaceholder(meta){if(!me||meta.from===me.account)return;
+ var m=getMsgs(),x=m.find(function(y){return y.id===meta.id});
+ if(x&&x.photo)return x;
+ if(!x){x=Object.assign({},meta,{photo:null,photoPending:true,photoPendingTimeout:false,
+   read:false,delivered:false,pending:false,pushed:true});m.push(x);
+  m.sort(function(a,b){return a.ts-b.ts});setMsgs(m);
+  if(currentChat!==meta.from)toast(userByAccount(meta.from).name+" 傳了一張照片");
+  if(document.hidden)notifyLocal("📷 "+userByAccount(meta.from).unit+" "+userByAccount(meta.from).name,"傳了一張照片給你")}
+ else if(!x.photoPending){x.photoPending=true;x.photoPendingTimeout=false;setMsgs(m)}
+ schedulePhotoPlaceholderTimeout(meta.id);
+ renderChatList();renderBubbles();updateChatBadge();renderRecords();renderRecent();return x}
+function schedulePhotoPlaceholderTimeout(id){
+ if(photoPlaceholderTimers[id])clearTimeout(photoPlaceholderTimers[id]);
+ var x=getMsgs().find(function(y){return y.id===id});
+ var wait=x?Math.max(1000,30000-(Date.now()-(x.photoNoteAt||x.ts))):30000;
+ photoPlaceholderTimers[id]=setTimeout(function(){delete photoPlaceholderTimers[id];
+  var m=getMsgs(),y=m.find(function(z){return z.id===id});
+  if(y&&y.contentType==="photo"&&!y.photo&&y.photoPending){
+   var box=photoInbox[id];
+   if(box&&box.msg&&box.total&&box.got<box.total&&(box.resendCount||0)<2){
+    box.resendCount=(box.resendCount||0)+1;
+    var missing=[];for(var i=0;i<box.total;i++)if(box.parts[i]==null)missing.push(i);
+    ensureConn(box.msg.from,4000).then(function(c){if(c)sendOnConn(c,
+     {kind:"photo-resend",id:id,missing:missing})});
+    y.photoNoteAt=Date.now();setMsgs(m);schedulePhotoPlaceholderTimeout(id);return}
+   y.photoPendingTimeout=true;setMsgs(m);renderBubbles();renderRecords()}},wait)}
+function sendOnConn(conn,obj){try{conn.send(obj);return true}catch(e){return false}}
+function handlePhotoMeta(fromAcct,d){var meta=d.msg;if(!meta||meta.to!==me.account)return;
+ var existing=getMsgs().find(function(y){return y.id===meta.id});
+ if(existing&&existing.photo){ /* 已收齊，直接回 ack，不重收 */
+  ensureConn(fromAcct,4000).then(function(c){if(c)sendOnConn(c,{kind:"ack",id:meta.id})});
+  publishAckNtfy(fromAcct,meta.id);return}
+ upsertPhotoPlaceholder(meta);
+ var px=getMsgs().find(function(y){return y.id===meta.id});
+ if(px){px.photoNoteAt=Date.now();px.photoPendingTimeout=false;setMsgs(getMsgs().map(function(y){return y.id===meta.id?px:y}))}
+ var box=photoInbox[meta.id];
+ if(!box||box.total!==d.total)box=photoInbox[meta.id]={msg:meta,total:d.total,parts:{},got:0};
+ else box.msg=meta; /* 重送 meta 不清空已收分段，避免永遠收不齊 */
+ schedulePhotoPlaceholderTimeout(meta.id);
+ ensureConn(fromAcct,4000).then(function(c){if(c)sendOnConn(c,
+  {kind:"photo-ready",id:meta.id,received:Object.keys(box.parts).map(Number)})});
+ maybeFinishPhoto(meta.id)}
+function handlePhotoChunk(fromAcct,d){var box=photoInbox[d.id];
+ if(!box)box=photoInbox[d.id]={msg:null,total:0,parts:{},got:0}; /* chunk 先到也先存 */
+ if(box.parts[d.index]==null){box.parts[d.index]=d.data;box.got++}
+ var cx=getMsgs().find(function(y){return y.id===d.id});
+ if(cx&&!cx.photo){cx.photoNoteAt=Date.now();cx.photoPendingTimeout=false;
+  setMsgs(getMsgs().map(function(y){return y.id===d.id?cx:y}))}
+ schedulePhotoPlaceholderTimeout(d.id);
+ if(box.msg)maybeFinishPhoto(d.id)}
+function maybeFinishPhoto(id){var box=photoInbox[id];
+ if(!box||!box.msg||!box.total||box.got<box.total)return;
+ var full="";for(var i=0;i<box.total;i++){if(box.parts[i]==null)return;full+=box.parts[i]}
+ delete photoInbox[id];
+ if(photoPlaceholderTimers[id]){clearTimeout(photoPlaceholderTimers[id]);delete photoPlaceholderTimers[id]}
+ var m=getMsgs(),x=m.find(function(y){return y.id===id});
+ if(x){x.photo=full;x.photoPending=false;x.photoPendingTimeout=false;
+  x.delivered=true;x.pending=false;x.pushed=true;setMsgs(m)}
+ else{box.msg.photo=full;box.msg.photoPending=false;m.push(box.msg);
+  m.sort(function(a,b){return a.ts-b.ts});setMsgs(m)}
+ if(!ackedIds[id]){ackedIds[id]=1;publishAckNtfy(box.msg.from,id);
+  ensureConn(box.msg.from,4000).then(function(c){if(c)sendOnConn(c,{kind:"ack",id:id})})}
+ if(currentChat===box.msg.from)markRead(box.msg.from);
+ renderChatList();renderBubbles();updateChatBadge();renderRecords();renderRecent();
+ if(currentChat!==box.msg.from)toast(userByAccount(box.msg.from).name+" 傳來照片")}
+function waitPhotoReady(id,ms){return new Promise(function(resolve){
+ photoReadyWaiters[id]=resolve;
+ setTimeout(function(){if(photoReadyWaiters[id]===resolve){
+  delete photoReadyWaiters[id];resolve(null)}},ms)})}
+function waitPhotoAck(id,ms){return new Promise(function(resolve){
+ var x=getMsgs().find(function(y){return y.id===id});
+ if(x&&x.delivered)return resolve(true);
+ photoAckWaiters[id]=resolve;
+ setTimeout(function(){if(photoAckWaiters[id]===resolve){
+  delete photoAckWaiters[id];
+  var y=getMsgs().find(function(z){return z.id===id});resolve(!!(y&&y.delivered))}},ms)})}
+async function sendPhotoReliable(msg,onlyMissing){
+ if(photoSending[msg.id])return; /* 單飛：避免重試計時器與手動重試同時送、meta 互相重置 */
+ photoSending[msg.id]=true;updateMsg(msg.id,{sending:true});
+ try{
+  var size=8000,total=Math.ceil(msg.photo.length/size);
+  for(var attempt=0;attempt<3;attempt++){
+   var cur=getMsgs().find(function(y){return y.id===msg.id});
+   if(cur&&cur.delivered)break;
+   var conn=await ensureConn(msg.to,8000);
+   if(!conn)break; /* 對方不在線：保留已送出通知狀態，自動重試計時器之後再送 */
+   var meta=Object.assign({},msg);delete meta.photo;delete meta.sending;
+   if(!sendOnConn(conn,{kind:"photo-meta",msg:meta,total:total}))continue;
+   var received=await waitPhotoReady(msg.id,2500); /* 舊版接收端不回 ready 時逾時照送全部 */
+   var have={};(received||[]).forEach(function(i){have[i]=1});
+   var want=onlyMissing&&attempt===0?onlyMissing:
+     Array.from({length:total},function(_,i){return i}).filter(function(i){return !have[i]});
+   var sentOk=true;
+   for(var k=0;k<want.length;k++){var i=want[k];
+    while(conn.open&&conn.dataChannel&&conn.dataChannel.bufferedAmount>262144)await sleepMs(60);
+    if(!conn.open||!sendOnConn(conn,{kind:"photo-chunk",id:msg.id,index:i,
+      data:msg.photo.slice(i*size,(i+1)*size)})){sentOk=false;break}
+    if(k%8===7)await sleepMs(25)} /* 分批節流，避免塞爆 data channel */
+   if(!sentOk)continue;
+   if(await waitPhotoAck(msg.id,12000))break;
+   /* 未收到 ack：下一輪重送 meta，接收端回報已收分段，只補缺的 */
+  }
+ }finally{delete photoSending[msg.id];
+  var last=getMsgs().find(function(y){return y.id===msg.id});
+  if(last&&last.sending)updateMsg(msg.id,{sending:false})}}
 function sendMessage(to,text,type,extra){var msg=newMsg(to,text,type,extra);var m=getMsgs();m.push(msg);setMsgs(m);
  renderBubbles();renderChatList();renderRecords();renderRecent();
  deliverMsg(msg,false);return msg}
 function retryMsg(id){var msg=getMsgs().find(function(y){return y.id===id});
- if(!msg)return;toast("重新傳送中…");deliverMsg(msg,true)}
+ if(!msg)return;if(photoSending[id]){toast("照片傳送中，請稍等");return}
+ toast("重新傳送中…");deliverMsg(msg,true)}
 function startRetryTimer(){if(retryTimer)return;
  retryTimer=setInterval(function(){if(!me)return;
   getMsgs().filter(function(m){return m.from===me.account&&!m.delivered})
@@ -536,14 +657,16 @@ function renderBubbles(){if(!currentChat)return;var m=getMsgs().filter(function(
  return (x.from===me.account&&x.to===currentChat)||(x.from===currentChat&&x.to===me.account)});
  $("bubbles").innerHTML=m.map(function(x){var mine=x.from===me.account;
   var meta=new Date(x.ts).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"})+
-   (mine?(x.read?"・已讀":x.delivered?"・已送達":x.pushed?(x.contentType==="photo"?"・已送出通知（雙方同時開 App 時補送照片）":"・已送出（對方開 App 後收到）"):"・待發送（自動重試中）"):"");
+   (mine?(x.read?"・已讀":x.delivered?"・已送達":x.sending?"・照片傳送中…":x.pushed?(x.contentType==="photo"?"・已送出通知（雙方同時開 App 時補送照片）":"・已送出（對方開 App 後收到）"):"・待發送（自動重試中）"):"");
   var retry=(mine&&!x.delivered)?' <button class="btn2" style="padding:4px 12px" onclick="retryMsg(\''+x.id+'\')">重試傳送</button>':"";
   var body;
   if(x.contentType==="sticker")body='<div class="stBig">'+esc((x.sticker&&x.sticker.emoji)||"🎁")+
    '</div><div class="stLabel">'+esc((x.sticker&&x.sticker.label)||"")+'</div>';
   else if(x.contentType==="photo")body=x.photo?
    '<img class="photo" src="'+x.photo+'" alt="照片" onclick="openPhotoViewer(\''+x.id+'\')">':
-   '<div>📷 照片（較舊照片已因手機空間不足移除）</div>';
+   x.photoExpired?'<div>📷 照片（較舊照片已因手機空間不足移除）</div>':
+   '<div class="photoPending">📷 '+(x.photoPendingTimeout?
+     "照片尚未送達，請對方保持 App 開啟":"照片傳送中…")+'</div>';
   else body=esc(x.text);
   return '<div class="msg'+(mine?" me":"")+(x.contentType==="sticker"?" sticker":"")+'">'+body+
    '<div class="meta">'+meta+retry+'</div></div>'}).join("");
@@ -563,7 +686,7 @@ function togglePanel(id){["emojiPanel","stickerPanel","photoPanel"].forEach(func
 function hidePanels(){["emojiPanel","stickerPanel","photoPanel"].forEach(function(x){$(x).hidden=true})}
 function insertEmoji(e){var inp=$("msgInput"),a=inp.selectionStart||inp.value.length,
  b=inp.selectionEnd||inp.value.length;
- inp.value=inp.value.slice(0,a)+e+inp.value.slice(b);inp.focus();
+ inp.value=inp.value.slice(0,a)+e+inp.value.slice(b);autoGrowInput();inp.focus();
  try{inp.setSelectionRange(a+e.length,a+e.length)}catch(err){}}
 function sendSticker(i){if(!currentChat)return;var st=STICKERS[i];
  sendMessage(currentChat,"[貼圖] "+st.emoji+" "+st.label,"chat",
@@ -573,11 +696,14 @@ function onPhotoChosen(input){var f=input.files&&input.files[0];input.value="";i
  toast("照片處理中…");
  var url=URL.createObjectURL(f),img=new Image();
  img.onload=function(){URL.revokeObjectURL(url);
-  var max=1024,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
-  var w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
-  var cv=document.createElement("canvas");cv.width=w;cv.height=h;
-  var ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
-  var data=cv.toDataURL("image/jpeg",0.7);
+  var max=800,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),data="",w=0,h=0;
+  for(var round=0;round<4;round++){
+   w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+   var cv=document.createElement("canvas");cv.width=w;cv.height=h;
+   var ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+   data=cv.toDataURL("image/jpeg",0.6-round*0.08);
+   if(data.length<=200000)break; /* 目標約 150KB 內，確保分段傳得動 */
+   scale*=0.8}
   pendingPhoto=data;$("photoPreviewImg").src=data;
   $("photoPreviewInfo").textContent="已縮小為 "+w+"×"+h+"，約 "+Math.round(data.length*0.75/1024)+" KB";
   $("photoPreviewBar").style.display="flex"};
@@ -592,12 +718,14 @@ function openPhotoViewer(id){var x=getMsgs().find(function(y){return y.id===id})
  $("photoViewerCap").textContent=userByAccount(x.from).unit+" "+userByAccount(x.from).name+"・"+
   new Date(x.ts).toLocaleString("zh-TW");$("photoViewer").style.display="block"}
 function closePhotoViewer(){$("photoViewer").style.display="none";$("photoViewerImg").src=""}
+function autoGrowInput(){var inp=$("msgInput");inp.style.height="auto";
+ inp.style.height=Math.min(140,inp.scrollHeight)+"px"}
 function sendCurrentMessage(){var t=$("msgInput").value.trim();if(!t||!currentChat)return;
- $("msgInput").value="";sendMessage(currentChat,t)}
+ $("msgInput").value="";autoGrowInput();sendMessage(currentChat,t)}
 function setRecCat(c){recCat=c;document.querySelectorAll("#recCats button").forEach(function(b){
  b.classList.toggle("on",b.dataset.cat===c)});renderRecords()}
 function msgStatus(x){if(x.from!==me.account)return x.read?"已讀":"未讀";
- return x.read?"已讀":x.delivered?"已送達":x.pushed?(x.contentType==="photo"?"已送出通知（雙方同時開 App 時補送照片）":"已送出（對方開 App 後收到）"):"待發送（目前連不上推播服務，自動重試中）"}
+ return x.read?"已讀":x.delivered?"已送達":x.sending?"照片傳送中…":x.pushed?(x.contentType==="photo"?"已送出通知（雙方同時開 App 時補送照片）":"已送出（對方開 App 後收到）"):"待發送（目前連不上推播服務，自動重試中）"}
 function recItemHtml(x){var mine=x.from===me.account;var other=userByAccount(mine?x.to:x.from);
  return '<div class="recItem'+(highlightMsgId===x.id?" hl":"")+'" onclick="openChat(\''+other.account+'\')">'+
  '<span class="'+(mine?"dirOut":"dirIn")+'">'+(mine?"➡️ 我傳出":"⬅️ 對方傳來")+'</span> '+
