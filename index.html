@@ -39,7 +39,7 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 </style></head><body>
 <div id="loginView" class="wrap">
  <div class="card"><h1>🏠 社區通訊 App</h1><p class="muted">正式版第一版（測試）・會員登入・訊息／語音／影像，像 LINE 專供社區使用。</p>
- <div class="notice">測試版說明：帳號與訊息目前存在這支手機，雙方要開著頁面才能即時通話與傳訊。雲端資料庫與來電推播是下一階段。</div>
+ <div class="notice">測試版說明：帳號與訊息目前存在這支手機。來電推播第一版用免費 ntfy：安裝 ntfy 並訂閱自己帳號的主題後，沒開頁面也會收到來電通知，點通知開 App 接聽。正式上架 App 後改用手機原生推播，不用另外裝東西。</div>
  <h2>登入</h2><label>帳號</label><input id="loginAccount" autocomplete="username" placeholder="例如 a1203">
  <label>密碼</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="測試密碼 1234">
  <button class="btn big" onclick="doLogin()">登入</button>
@@ -55,7 +55,9 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 <header><div class="headerIn"><div><b id="meTitle"></b><div><span id="onlineDot" class="dot"></span> <span id="onlineText">連線中…</span></div></div>
 <button class="btn2" onclick="logout()">登出</button></div></header>
 <div class="wrap">
-<div class="notice">正式版第一版測試：免代碼，點人直接撥。雙方都要開著頁面；對方不在線會顯示不在線，訊息先存本機待補送。</div>
+<div class="notice">正式版第一版測試：免代碼，點人直接撥。對方沒開頁面時會送 ntfy 來電推播（對方需先安裝 ntfy 並訂閱自己的主題，設定在首頁下方）；訊息也會推播，離線訊息先存本機待補送。</div>
+<div class="card" id="incomingBanner" hidden style="background:#fff7e6"><h2>📞 來電通知</h2><p id="incomingBannerText"></p>
+<div class="row"><button class="btn grow" id="incomingCallbackBtn">回撥</button><button class="btn2 grow" onclick="document.getElementById('incomingBanner').hidden=true">關閉</button></div></div>
 <nav class="tabs">
 <button data-tab="home" onclick="showTab('home')">首頁</button>
 <button data-tab="chat" onclick="showTab('chat')">聊天 <span id="chatBadge"></span></button>
@@ -69,6 +71,21 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
  <button class="btnAmber big" id="callManagerVideo" onclick="startDirectCall('manager','video')">🎥 影像通話</button></div>
  <button class="btn2 big" style="margin-top:12px" onclick="openChat('manager')">💬 傳訊息給管理室</button></div>
  <div class="card"><h2>我的通知紀錄</h2><div id="myItems" class="muted">尚無紀錄</div></div>
+ <div class="card" id="pushCard"><h2>🔔 來電推播設定（沒開頁面也響）</h2>
+ <p>只要設定一次，之後管理室或住戶打給你、傳訊息給你，就算沒開這個頁面，手機也會跳通知。點通知就會打開 App 接聽。</p>
+ <ol style="line-height:1.9;padding-left:22px">
+ <li>到手機商店搜尋 <b>ntfy</b>，安裝這個免費 App（Android／iPhone 都有）。</li>
+ <li>打開 ntfy，點右下角「＋」訂閱主題。</li>
+ <li>把下面這串主題名稱貼上，點訂閱。主題是你的專屬代號，不要告訴別人。</li>
+ <li>ntfy 跳出通知權限時，按「允許」。</li>
+ <li>回到這裡按「傳測試推播給自己」，手機有跳通知就成功了。</li></ol>
+ <label>我的推播主題</label><input id="pushTopic" readonly>
+ <div class="row"><button class="btn grow" onclick="copyPushTopic()">複製主題名稱</button>
+ <a class="btn2 grow" id="pushTopicLink" target="_blank" rel="noopener" style="text-align:center;padding:12px 16px;border-radius:12px;font-weight:700;text-decoration:none">用瀏覽器開啟主題頁</a></div>
+ <div class="row" style="margin-top:10px"><button class="btnAmber grow" onclick="sendTestPush()">傳測試推播給自己</button>
+ <button class="btn2 grow" onclick="requestNotifyPermission()">允許本頁通知（背景分頁也跳）</button></div>
+ <p class="muted" id="notifyStatus"></p>
+ <p class="muted">誠實說明：這是第一版推播做法，需要多裝 ntfy。正式版上架手機 App 後會改用原生推播（FCM／APNs），住戶不用另外裝任何東西。</p></div>
 </section>
 
 <section id="tab-chat" hidden>
@@ -133,13 +150,65 @@ var PRESET=[
 ];
 var me=null,peer=null,conns={},presence={},currentChat=null,targets={parcel:null,visitor:null,notice:null};
 var features=load("ca_v1_features",{voice:true,video:true,chat:true,sms:false});
-var call={media:null,stream:null,timer:null,seconds:0,incoming:null,target:null,type:"voice"};
+var call={media:null,stream:null,timer:null,seconds:0,incoming:null,target:null,type:"voice",cancelled:false};
+var pendingIncoming=null,ringTimer=null,audioCtx=null;
+(function(){var q=new URLSearchParams(location.search);
+ if(q.get("incoming"))pendingIncoming={from:q.get("incoming"),mode:q.get("mode")||"voice",ts:Date.now()}})();
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function save(k,v){localStorage.setItem(k,JSON.stringify(v))}
 function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none"},3200)}
 function peerIdFor(account){return PREFIX+String(account).toLowerCase().replace(/[^a-z0-9_-]/g,"-")}
+/* ---------- ntfy push (v1) ---------- */
+function pushTopicFor(account){return "lancomm8x-"+String(account).toLowerCase().replace(/[^a-z0-9_-]/g,"-")}
+function appClickUrl(params){var base=location.origin+location.pathname;
+ return params?base+"?"+new URLSearchParams(params).toString():base}
+function sendPush(toAccount,title,body,clickUrl,priority,tags){
+ try{fetch("https://ntfy.sh/",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({topic:pushTopicFor(toAccount),title:title,message:body,
+   priority:priority||3,click:clickUrl||appClickUrl(),tags:tags||[]})}).catch(function(){})}catch(e){}}
+function sendCallPush(toAccount,type){sendPush(toAccount,
+ "📞 "+me.unit+" "+me.name+" 打給你",
+ (type==="video"?"影像視訊來電":"語音來電")+"，點這則通知打開社區 App 接聽",
+ appClickUrl({incoming:me.account,mode:type}),5,["telephone_receiver"])}
+function sendMsgPush(toAccount,text){sendPush(toAccount,
+ "💬 "+me.unit+" "+me.name,text.slice(0,120),appClickUrl(),3,["speech_balloon"])}
+function copyPushTopic(){var t=$("pushTopic");t.select();
+ if(navigator.clipboard)navigator.clipboard.writeText(t.value);
+ toast("已複製主題名稱："+t.value)}
+function sendTestPush(){sendPush(me.account,"🔔 社區 App 測試推播",
+ "有看到這則通知，代表來電推播設定成功。之後沒開頁面也會收到來電與訊息通知。",
+ appClickUrl(),4,["bell"]);toast("測試推播已送出，請看手機通知（需先在 ntfy 訂閱主題）")}
+function requestNotifyPermission(){if(!("Notification" in window)){toast("這支手機瀏覽器不支援系統通知，請用 ntfy 推播");return}
+ Notification.requestPermission().then(function(r){updateNotifyStatus();
+  toast(r==="granted"?"已允許通知，頁面在背景時來電也會跳通知":"未允許通知，背景分頁不會跳通知")})}
+function updateNotifyStatus(){var el=$("notifyStatus");if(!el)return;
+ el.textContent=("Notification" in window)?
+  "本頁通知權限："+({granted:"已允許",denied:"已拒絕（請到瀏覽器設定開啟）",default:"尚未設定"}[Notification.permission]||Notification.permission)
+  :"本頁通知：此瀏覽器不支援，請靠 ntfy 推播"}
+function notifyLocal(title,body){try{if("Notification" in window&&Notification.permission==="granted")
+ new Notification(title,{body:body,tag:"community-app"})}catch(e){}}
+function startRingtone(){stopRingtone();var n=0;
+ function beep(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.value=880;g.gain.value=0.12;o.connect(g);g.connect(audioCtx.destination);
+  o.start();g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.7);
+  o.stop(audioCtx.currentTime+0.75)}catch(e){}
+  if(navigator.vibrate)navigator.vibrate([300,150,300])}
+ beep();ringTimer=setInterval(function(){if(++n>15)stopRingtone();else beep()},1600)}
+function stopRingtone(){if(ringTimer){clearInterval(ringTimer);ringTimer=null}
+ if(navigator.vibrate)navigator.vibrate(0)}
+function handlePendingIncoming(){if(!pendingIncoming||!me)return;
+ var inc=pendingIncoming;pendingIncoming=null;
+ try{history.replaceState(null,"",location.pathname)}catch(e){}
+ var u=userByAccount(inc.from);
+ $("incomingBannerText").textContent=u.unit+" "+u.name+" 剛才打給你（"+(inc.mode==="video"?"影像":"語音")+
+  "）。如果來電畫面沒有跳出來，代表來電可能已過期，請按回撥。";
+ $("incomingCallbackBtn").onclick=function(){$("incomingBanner").hidden=true;
+  startDirectCall(inc.from,inc.mode==="video"?"video":"voice")};
+ $("incomingBanner").hidden=false;showTab("home");
+ toast(u.name+" 正在打給你，請保持頁面開啟等待來電畫面")}
 function allUsers(){var reg=load("ca_v1_users",[]);var map={};PRESET.concat(reg).forEach(function(u){map[u.account]=u});return Object.values(map)}
 function userByAccount(a){return allUsers().find(function(u){return u.account===a})||{account:a,name:a,unit:"",role:"resident"}}
 function isManagerSide(){return me&&(me.role==="admin"||me.role==="manager")}
@@ -166,7 +235,10 @@ function enterApp(u){me=u;save("ca_v1_session",u.account);
  $("rosterTab").style.display=isManagerSide()?"":"none";
  $("adminTab").style.display=u.role==="admin"?"":"none";
  $("residentHome").style.display=isManagerSide()?"none":"";
- applyFeatures();renderAll();initPeer();showTab(isManagerSide()?"roster":"home")}
+ applyFeatures();renderAll();initPeer();showTab(isManagerSide()?"roster":"home");
+ $("pushTopic").value=pushTopicFor(u.account);
+ $("pushTopicLink").href="https://ntfy.sh/"+pushTopicFor(u.account);
+ updateNotifyStatus();handlePendingIncoming()}
 function logout(){save("ca_v1_session",null);if(peer)peer.destroy();location.reload()}
 /* ---------- PeerJS presence / data ---------- */
 function initPeer(){if(typeof Peer==="undefined"){setOnline(false,"通話元件載入失敗，請檢查網路後重新整理");return}
@@ -209,7 +281,7 @@ function handleData(fromAcct,d){if(!d||!d.kind)return;
 /* ---------- messages ---------- */
 function newMsg(to,text){return{id:Date.now()+"-"+Math.random().toString(36).slice(2,8),from:me.account,to:to,
  text:text,ts:Date.now(),read:false,delivered:false,pending:true}}
-function sendMessage(to,text){var msg=newMsg(to,text);var m=getMsgs();m.push(msg);setMsgs(m);
+function sendMessage(to,text){var msg=newMsg(to,text);var m=getMsgs();m.push(msg);setMsgs(m);sendMsgPush(to,text);
  renderBubbles();renderChatList();
  ensureConn(to,6000).then(function(conn){if(conn){conn.send({kind:"msg",msg:msg})}
   else toast("對方目前不在線，訊息已存本機待補送")});return msg}
@@ -218,7 +290,8 @@ function receiveMessage(msg){if(!msg||msg.to!==me.account)return;var m=getMsgs()
  ensureConn(msg.from,4000).then(function(c){if(c)c.send({kind:"ack",id:msg.id})});
  if(currentChat===msg.from)markRead(msg.from);
  renderChatList();renderBubbles();updateChatBadge();
- if(currentChat!==msg.from)toast(userByAccount(msg.from).name+" 傳來訊息")}
+ if(currentChat!==msg.from){toast(userByAccount(msg.from).name+" 傳來訊息");
+  if(document.hidden)notifyLocal("💬 "+userByAccount(msg.from).unit+" "+userByAccount(msg.from).name,msg.text)}}
 function flushPending(){var tos={};getMsgs().forEach(function(m){if(m.from===me.account&&m.pending)tos[m.to]=1});
  Object.keys(tos).forEach(flushPendingTo)}
 function flushPendingTo(acct){var pending=getMsgs().filter(function(m){return m.from===me.account&&m.to===acct&&m.pending});
@@ -318,31 +391,40 @@ function bindMediaCall(mc){call.media=mc;
 function startDirectCall(acct,type){if(type==="voice"&&!features.voice){toast("語音加購未開啟");return}
  if(type==="video"&&!features.video){toast("影像加購未開啟");return}
  if(!peer||peer.disconnected){toast("尚未連上線，請稍候再試");return}
- var u=userByAccount(acct);call.target=acct;call.type=type;
- showCallUI(u.unit+" "+u.name,"正在確認對方是否在線…","calling");
- ensureConn(acct,7000).then(function(conn){
-  if(!conn){finishCallUI("對方目前不在線，請稍後再打或先傳訊息");return}
-  $("callStatus").textContent="撥打中…";
-  getMedia(type).then(function(stream){call.stream=stream;$("localVideo").srcObject=stream;
-   var mc=peer.call(peerIdFor(acct),stream,{metadata:{from:me.account,name:me.name,unit:me.unit,type:type}});
-   bindMediaCall(mc);
-   setTimeout(function(){if(call.media===mc&&call.seconds===0&&$("callOverlay").style.display==="block")
-    finishCallUI("對方沒有接聽")},30000);
-  }).catch(function(){finishCallUI("無法使用麥克風／相機，請按允許後再試")})})}
+ var u=userByAccount(acct);call.target=acct;call.type=type;call.cancelled=false;
+ sendCallPush(acct,type);
+ showCallUI(u.unit+" "+u.name,"已送出來電推播，等待對方接聽…","calling");
+ var attempts=0;
+ (function tryConnect(){if(call.cancelled)return;
+  ensureConn(acct,6000).then(function(conn){if(call.cancelled)return;
+   if(!conn){attempts++;
+    if(attempts>=7){finishCallUI("對方沒有接聽（推播已送出，對方可點通知回撥）");return}
+    $("callStatus").textContent="對方尚未開啟 App，推播已送出，等待對方點通知進來…";
+    setTimeout(tryConnect,3000);return}
+   $("callStatus").textContent="撥打中…";
+   getMedia(type).then(function(stream){if(call.cancelled){stream.getTracks().forEach(function(t){t.stop()});return}
+    call.stream=stream;$("localVideo").srcObject=stream;
+    var mc=peer.call(peerIdFor(acct),stream,{metadata:{from:me.account,name:me.name,unit:me.unit,type:type}});
+    bindMediaCall(mc);
+    setTimeout(function(){if(call.media===mc&&call.seconds===0&&$("callOverlay").style.display==="block")
+     finishCallUI("對方沒有接聽")},30000);
+   }).catch(function(){finishCallUI("無法使用麥克風／相機，請按允許後再試")})})})()}
 function handleIncomingCall(mc){var md=mc.metadata||{};call.incoming=mc;call.target=md.from;call.type=md.type||"voice";
  showCallUI((md.unit||"")+" "+(md.name||md.from||"來電"),
   (call.type==="video"?"影像來電":"語音來電"),"incoming");
- if(navigator.vibrate)navigator.vibrate([300,150,300])}
-function acceptCall(){var mc=call.incoming;if(!mc)return;
+ $("incomingBanner").hidden=true;startRingtone();
+ notifyLocal("📞 "+(md.unit||"")+" "+(md.name||"")+" 打給你",
+  call.type==="video"?"影像視訊來電":"語音來電")}
+function acceptCall(){stopRingtone();var mc=call.incoming;if(!mc)return;
  getMedia(call.type).then(function(stream){call.stream=stream;$("localVideo").srcObject=stream;
   mc.answer(stream);bindMediaCall(mc);showCallUI($("callTitle").textContent,"連接中…","incall")})
  .catch(function(){toast("無法使用麥克風／相機，請按允許");rejectCall()})}
-function rejectCall(){if(call.incoming)call.incoming.close();
+function rejectCall(){stopRingtone();if(call.incoming)call.incoming.close();
  if(call.target)ensureConn(call.target,3000).then(function(c){if(c)c.send({kind:"call-rejected"})});
  finishCallUI("已拒接")}
-function hangupCall(){if(call.target)ensureConn(call.target,3000).then(function(c){if(c)c.send({kind:"call-ended"})});
+function hangupCall(){stopRingtone();call.cancelled=true;if(call.target)ensureConn(call.target,3000).then(function(c){if(c)c.send({kind:"call-ended"})});
  if(call.media)call.media.close();if(call.incoming)call.incoming.close();finishCallUI("已掛斷")}
-function finishCallUI(msg){clearInterval(call.timer);call.seconds=0;$("callTimer").textContent="00:00";
+function finishCallUI(msg){stopRingtone();call.cancelled=true;clearInterval(call.timer);call.seconds=0;$("callTimer").textContent="00:00";
  if(call.stream){call.stream.getTracks().forEach(function(t){t.stop()});call.stream=null}
  $("remoteVideo").srcObject=null;$("localVideo").srcObject=null;
  call.media=null;call.incoming=null;$("callOverlay").style.display="none";if(msg)toast(msg)}
