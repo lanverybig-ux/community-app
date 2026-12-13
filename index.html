@@ -45,6 +45,23 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 .dirOut{color:var(--teal);font-weight:900}.dirIn{color:var(--amber);font-weight:900}
 .catBtns{display:flex;gap:8px;flex-wrap:wrap}.catBtns button{background:#fff;border:1.5px solid var(--line)}
 .catBtns button.on{background:var(--dark);color:#fff}
+.composer{display:flex;gap:8px;align-items:center}.composer input{margin:0}
+.toolBtn{flex:none;width:54px;height:54px;padding:0;font-size:26px;background:var(--soft);color:var(--dark)}
+.panel{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;background:#fbfdfd}
+.emojiGrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.emojiGrid button{font-size:28px;padding:10px 0;background:#fff;border:1px solid var(--line)}
+.stickerGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stickerGrid button{background:#fff;border:1.5px solid var(--line);padding:12px 4px;font-size:1em}
+.stickerGrid .stEmoji{display:block;font-size:52px;line-height:1.15}
+.msg.sticker{background:transparent!important;padding:2px 6px;text-align:center}
+.msg.sticker .stBig{font-size:76px;line-height:1.1}.msg.sticker .stLabel{font-weight:900;font-size:1.1em}
+.msg img.photo{max-width:min(260px,68vw);max-height:340px;border-radius:14px;display:block;cursor:pointer}
+.recThumb{max-width:120px;max-height:120px;border-radius:12px;display:block;margin:8px 0}
+#photoViewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:120;display:none;padding:18px;text-align:center}
+#photoViewer img{max-width:100%;max-height:82vh;border-radius:14px;margin-top:12px}
+#photoPreviewBar{display:none;gap:10px;align-items:center;margin-top:10px}
+#photoPreviewBar img{width:76px;height:76px;object-fit:cover;border-radius:12px}
+@media(max-width:560px){.emojiGrid{grid-template-columns:repeat(6,1fr)}.stickerGrid{grid-template-columns:repeat(3,1fr)}}
 </style></head><body>
 <div id="loginView" class="wrap">
  <div class="card"><h1>🏠 社區通訊 App</h1><p class="muted">正式版第一版（測試）・會員登入・訊息／語音／影像，像 LINE 專供社區使用。</p>
@@ -108,8 +125,27 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
  <div class="grow"><b id="chatTitle"></b><div class="muted" id="chatSub"></div></div>
  <button class="btn" id="chatVoiceBtn">語音</button><button class="btnAmber" id="chatVideoBtn">視訊</button></div>
  <div class="bubbles" id="bubbles"></div>
- <div class="row"><input id="msgInput" class="grow" placeholder="輸入訊息" onkeydown="if(event.key==='Enter')sendCurrentMessage()">
- <button class="btn" onclick="sendCurrentMessage()">送出</button></div></div>
+ <div class="composer">
+ <button class="toolBtn" title="表情符號" aria-label="表情符號" onclick="togglePanel('emojiPanel')">😊</button>
+ <button class="toolBtn" title="貼圖" aria-label="貼圖" onclick="togglePanel('stickerPanel')">🎁</button>
+ <button class="toolBtn" title="照片" aria-label="照片" onclick="togglePanel('photoPanel')">📷</button>
+ <input id="msgInput" class="grow" placeholder="輸入訊息" onkeydown="if(event.key==='Enter')sendCurrentMessage()">
+ <button class="btn" onclick="sendCurrentMessage()">送出</button></div>
+ <div class="panel" id="emojiPanel" hidden><b>表情符號</b><span class="muted">（點選加到訊息裡）</span>
+ <div class="emojiGrid" id="emojiGrid" style="margin-top:10px"></div></div>
+ <div class="panel" id="stickerPanel" hidden><b>社區貼圖</b><span class="muted">（點一下直接送出，可連送）</span>
+ <div class="stickerGrid" id="stickerGrid" style="margin-top:10px"></div></div>
+ <div class="panel" id="photoPanel" hidden><b>傳照片</b>
+ <p class="muted">包裹、報修、訪客車牌都可以拍照傳給對方。照片會先自動縮小，傳送比較快；目前存在手機，雲端相簿下一階段接雲端後做。</p>
+ <div class="grid2"><button class="btn big" onclick="document.getElementById('photoAlbumInput').click()">🖼️ 從相簿選</button>
+ <button class="btnAmber big" onclick="document.getElementById('photoCameraInput').click()">📸 拍照</button></div>
+ <input id="photoAlbumInput" type="file" accept="image/*" hidden onchange="onPhotoChosen(this)">
+ <input id="photoCameraInput" type="file" accept="image/*" capture="environment" hidden onchange="onPhotoChosen(this)">
+ <div id="photoPreviewBar"><img id="photoPreviewImg" alt="待傳照片預覽">
+ <div class="grow"><b>這張照片要傳出嗎？</b><div class="muted" id="photoPreviewInfo"></div></div>
+ <button class="btn" onclick="sendPendingPhoto()">傳送照片</button>
+ <button class="btn2" onclick="cancelPendingPhoto()">取消</button></div></div>
+ </div>
 </section>
 
 <section id="tab-records" hidden>
@@ -164,6 +200,8 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 <button id="backRoster" hidden onclick="document.getElementById('rosterCard').scrollIntoView({behavior:'smooth'})">↑ 回名冊</button>
 <div id="toast"></div>
 
+<div id="photoViewer" onclick="closePhotoViewer()"><button class="btn2" style="float:right">✕ 關閉</button>
+<div style="clear:both"></div><img id="photoViewerImg" alt="照片大圖"><p style="color:#fff" id="photoViewerCap"></p></div>
 <div id="callOverlay"><h2 id="callTitle">通話</h2><p id="callStatus"></p><p id="callTimer">00:00</p>
 <div style="position:relative"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay playsinline muted></video></div>
 <div class="callBtns" id="incomingBtns" hidden><button class="btn" onclick="acceptCall()">接聽</button><button class="btnRed" onclick="rejectCall()">拒接</button></div>
@@ -187,13 +225,15 @@ var me=null,peer=null,conns={},presence={},currentChat=null,targets={parcel:null
 var features=load("ca_v1_features",{voice:true,video:true,chat:true,sms:false});
 var call={media:null,stream:null,timer:null,seconds:0,incoming:null,target:null,type:"voice",cancelled:false};
 var pendingIncoming=null,pendingMsg=null,highlightMsgId=null,recCat="all",ringTimer=null,audioCtx=null;
-var ntfySource=null,retryTimer=null,ackedIds={},pendingAck=null;
+var ntfySource=null,retryTimer=null,ackedIds={},pendingAck=null,photoInbox={},pendingPhoto=null;
 (function(){var q=new URLSearchParams(location.search);
  if(q.get("incoming"))pendingIncoming={from:q.get("incoming"),mode:q.get("mode")||"voice",ts:Date.now()};
  if(q.get("ackId"))pendingAck={id:q.get("ackId")};
  if(q.get("readIds"))pendingAck={readIds:q.get("readIds").split(",")};
  if(q.get("msgFrom"))pendingMsg={from:q.get("msgFrom"),id:q.get("msgId")||null,
-  text:q.get("msgText"),type:q.get("msgType")||"chat",ts:Number(q.get("msgTs"))||Date.now()}})();
+  text:q.get("msgText"),type:q.get("msgType")||"chat",contentType:q.get("msgKind")||"text",
+  sticker:q.get("stickerEmoji")?{emoji:q.get("stickerEmoji"),label:q.get("stickerLabel")||""}:null,
+  ts:Number(q.get("msgTs"))||Date.now()}})();
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -213,10 +253,19 @@ function sendCallPush(toAccount,type){sendPush(toAccount,
  "📞 "+me.unit+" "+me.name+" 打給你",
  (type==="video"?"影像視訊來電":"語音來電")+"，點這則通知打開社區 App 接聽",
  appClickUrl({incoming:me.account,mode:type}),5,["telephone_receiver"])}
-function msgClickUrl(msg){return appClickUrl({msgFrom:msg.from,msgId:msg.id,msgText:msg.text,
- msgType:msg.type||"chat",msgTs:msg.ts})}
-function publishMsgNtfy(msg){return sendPush(msg.to,
- "💬 "+me.unit+" "+me.name,msg.text.slice(0,200),msgClickUrl(msg),3,["speech_balloon"])}
+function msgPreview(x){if(!x)return"";
+ if(x.contentType==="photo")return"📷 照片";
+ if(x.contentType==="sticker")return"🎁 貼圖 "+((x.sticker&&x.sticker.emoji)||"")+" "+((x.sticker&&x.sticker.label)||"");
+ return x.text||""}
+function contentLabel(x){return x.contentType==="photo"?"照片":x.contentType==="sticker"?"貼圖":null}
+function msgClickUrl(msg){var p={msgFrom:msg.from,msgId:msg.id,msgType:msg.type||"chat",
+  msgKind:msg.contentType||"text",msgTs:msg.ts};
+ if(msg.contentType==="sticker"&&msg.sticker){p.stickerEmoji=msg.sticker.emoji;p.stickerLabel=msg.sticker.label}
+ else if(msg.contentType!=="photo"){p.msgText=msg.text} /* 照片內容不走公開推播，只送叮咚通知 */
+ return appClickUrl(p)}
+function publishMsgNtfy(msg){var body=msg.contentType==="photo"?"傳了一張照片給你，點開社區 App 查看":
+  msg.contentType==="sticker"?"傳了一個貼圖給你："+msgPreview(msg):msg.text.slice(0,200);
+ return sendPush(msg.to,"💬 "+me.unit+" "+me.name,body,msgClickUrl(msg),3,["speech_balloon"])}
 function publishAckNtfy(toAccount,msgId){return sendPush(toAccount,"訊息已送達","對方已收到訊息",
  appClickUrl({ackId:msgId,ackFrom:me.account}),1,[])}
 function publishReadNtfy(toAccount,ids){return sendPush(toAccount,"訊息已讀","對方已讀訊息",
@@ -226,9 +275,20 @@ function handleNtfyEvent(ev){if(!me||!ev||ev.event!=="message"||!ev.click)return
  var q;try{q=new URL(ev.click).searchParams}catch(e){return}
  if(q.get("ackId")){markDelivered(q.get("ackId"));return}
  if(q.get("readIds")){markReadReceipt(q.get("readIds").split(","));return}
- var from=q.get("msgFrom"),id=q.get("msgId"),text=q.get("msgText");
- if(!from||!id||text==null||from===me.account)return; /* 自己傳出/來電/測試推播不匯入 */
- receiveMessage({id:id,from:from,to:me.account,text:text,type:q.get("msgType")||"chat",
+ var from=q.get("msgFrom"),id=q.get("msgId"),text=q.get("msgText"),kind=q.get("msgKind")||"text";
+ if(!from||!id||from===me.account)return; /* 自己傳出/來電/測試推播不匯入 */
+ if(kind==="photo"){ /* 照片只走直接連線補送，推播僅通知；不建立假訊息 */
+  if(!getMsgs().some(function(x){return x.id===id})&&!ackedIds["photo-note-"+id]){
+   ackedIds["photo-note-"+id]=1;
+   toast(userByAccount(from).name+" 傳了一張照片，雙方同時開著 App 時會自動補送進來")}
+  return}
+ if(kind==="sticker"){receiveMessage({id:id,from:from,to:me.account,
+   text:"[貼圖] "+(q.get("stickerEmoji")||"")+" "+(q.get("stickerLabel")||""),
+   contentType:"sticker",sticker:{emoji:q.get("stickerEmoji")||"🎁",label:q.get("stickerLabel")||""},
+   type:q.get("msgType")||"chat",ts:Number(q.get("msgTs"))||((ev.time||0)*1000)||Date.now(),
+   read:false,delivered:true,pending:false,pushed:true});return}
+ if(text==null)return;
+ receiveMessage({id:id,from:from,to:me.account,text:text,contentType:"text",type:q.get("msgType")||"chat",
   ts:Number(q.get("msgTs"))||((ev.time||0)*1000)||Date.now(),read:false,delivered:true,pending:false,pushed:true})}
 function subscribeNtfy(){if(ntfySource||typeof EventSource==="undefined"||!me)return;
  try{ntfySource=new EventSource("https://ntfy.sh/"+pushTopicFor(me.account)+"/sse");
@@ -283,17 +343,30 @@ function handlePendingIncoming(){if(!pendingIncoming||!me)return;
  toast(u.name+" 正在打給你，請保持頁面開啟等待來電畫面")}
 function handlePendingMsg(){if(!pendingMsg||!me)return;var pm=pendingMsg;pendingMsg=null;
  try{history.replaceState(null,"",location.pathname)}catch(e){}
- if(pm.id&&pm.text!=null&&pm.from!==me.account)
-  receiveMessage({id:pm.id,from:pm.from,to:me.account,text:pm.text,type:pm.type||"chat",
+ if(pm.id&&pm.from!==me.account&&pm.contentType==="sticker"&&pm.sticker)
+  receiveMessage({id:pm.id,from:pm.from,to:me.account,
+   text:"[貼圖] "+pm.sticker.emoji+" "+pm.sticker.label,contentType:"sticker",sticker:pm.sticker,
+   type:pm.type||"chat",ts:pm.ts||Date.now(),read:false,delivered:true,pending:false,pushed:true});
+ else if(pm.id&&pm.text!=null&&pm.from!==me.account&&pm.contentType!=="photo")
+  receiveMessage({id:pm.id,from:pm.from,to:me.account,text:pm.text,contentType:"text",type:pm.type||"chat",
    ts:pm.ts||Date.now(),read:false,delivered:true,pending:false,pushed:true});
  highlightMsgId=pm.id;openChat(pm.from);
- toast("這是 "+userByAccount(pm.from).name+" 傳來的訊息，完整紀錄在「訊息紀錄」")}
+ toast(pm.contentType==="photo"?userByAccount(pm.from).name+" 傳了一張照片，照片會在雙方同時開著 App 時自動補送進來":
+  "這是 "+userByAccount(pm.from).name+" 傳來的訊息，完整紀錄在「訊息紀錄」")}
 function allUsers(){var reg=load("ca_v1_users",[]);var map={};PRESET.concat(reg).forEach(function(u){map[u.account]=u});return Object.values(map)}
 function userByAccount(a){return allUsers().find(function(u){return u.account===a})||{account:a,name:a,unit:"",role:"resident"}}
 function isManagerSide(){return me&&(me.role==="admin"||me.role==="manager")}
 function contacts(){return allUsers().filter(function(u){if(!me||u.account===me.account)return false;
  if(isManagerSide())return true; if(u.role==="manager"||u.role==="admin")return true; return features.chat&&u.role==="resident"})}
-function msgsKey(){return "ca_v1_msgs_"+me.account} function getMsgs(){return load(msgsKey(),[])} function setMsgs(m){save(msgsKey(),m)}
+function msgsKey(){return "ca_v1_msgs_"+me.account} function getMsgs(){return load(msgsKey(),[])}
+function setMsgs(m){try{save(msgsKey(),m);return true}catch(e){
+ /* 手機儲存空間不足：先移除最舊照片內容（保留紀錄），只保留最近照片 */
+ var photos=m.filter(function(x){return x.contentType==="photo"&&x.photo})
+  .sort(function(a,b){return a.ts-b.ts});
+ for(var i=0;i<photos.length;i++){photos[i].photo=null;photos[i].photoExpired=true;
+  try{save(msgsKey(),m);toast("手機儲存空間不足，已移除較舊照片，只保留最近照片");return true}catch(e2){}}
+ try{save(msgsKey(),m.slice(-200));toast("手機儲存空間不足，已只保留最近 200 則訊息");return true}
+ catch(e3){toast("手機儲存空間已滿，訊息無法存入，請清理瀏覽器資料");return false}}}
 function itemsKey(){return "ca_v1_items_"+me.account}
 /* ---------- login / register ---------- */
 function renderTestAccounts(){$("testAccounts").innerHTML=PRESET.map(function(u){
@@ -316,7 +389,7 @@ function enterApp(u){me=u;save("ca_v1_session",u.account);
  $("residentHome").style.display=isManagerSide()?"none":"";
  $("bottomNav").hidden=false;
  $("bottomRosterBtn").style.display=isManagerSide()?"":"none";
- applyFeatures();renderAll();initPeer();subscribeNtfy();pollNtfy();startRetryTimer();showTab("home");
+ renderPanels();applyFeatures();renderAll();initPeer();subscribeNtfy();pollNtfy();startRetryTimer();showTab("home");
  $("pushTopic").value=pushTopicFor(u.account);
  $("pushTopicLink").href="https://ntfy.sh/"+pushTopicFor(u.account);
  updateNotifyStatus();
@@ -363,6 +436,11 @@ function probeContacts(){contacts().forEach(function(u){ensureConn(u.account,500
 function handleData(fromAcct,d){if(!d||!d.kind)return;
  if(d.kind==="hello"){presence[fromAcct]=true;renderRoster();flushPendingTo(fromAcct)}
  else if(d.kind==="msg"){receiveMessage(d.msg)}
+ else if(d.kind==="photo-meta"){photoInbox[d.msg.id]={msg:d.msg,total:d.total,parts:{},got:0}}
+ else if(d.kind==="photo-chunk"){var box=photoInbox[d.id];
+  if(box&&box.parts[d.index]==null){box.parts[d.index]=d.data;box.got++;
+   if(box.got>=box.total){var full="";for(var i=0;i<box.total;i++)full+=box.parts[i]||"";
+    delete photoInbox[d.id];box.msg.photo=full;receiveMessage(box.msg)}}}
  else if(d.kind==="ack"){markDelivered(d.id)}
  else if(d.kind==="read"){markReadReceipt(d.ids)}
  else if(d.kind==="features"){features=d.features;save("ca_v1_features",features);applyFeatures();toast("Admin 已更新社區功能開關")}
@@ -375,8 +453,9 @@ function inferType(x){if(x.type)return x.type;var t=x.text||"";
  if(t.indexOf("📣 社區公告")===0)return"broadcast";
  if(t.indexOf("💬 管理室通知")===0)return"single";return"chat"}
 function typeLabel(t){return{chat:"一般聊天",single:"單戶訊息",broadcast:"群發公告",parcel:"包裹通知",visitor:"訪客通知"}[t]||t}
-function newMsg(to,text,type){return{id:Date.now()+"-"+Math.random().toString(36).slice(2,8),from:me.account,to:to,
- text:text,type:type||"chat",ts:Date.now(),read:false,delivered:false,pending:true,pushed:false}}
+function newMsg(to,text,type,extra){var m={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),from:me.account,to:to,
+ text:text,type:type||"chat",contentType:"text",ts:Date.now(),read:false,delivered:false,pending:true,pushed:false};
+ if(extra)Object.assign(m,extra);return m}
 function updateMsg(id,patch){var m=getMsgs(),x=m.find(function(y){return y.id===id});
  if(!x)return;Object.assign(x,patch);setMsgs(m);
  renderBubbles();renderChatList();renderRecords();renderRecent()}
@@ -385,9 +464,16 @@ function deliverMsg(msg,forceNtfy){
  if(!msg.pushed||forceNtfy)publishMsgNtfy(msg).then(function(ok){
   if(ok)updateMsg(msg.id,{pushed:true,pending:false});
   else updateMsg(msg.id,{pending:true})});
- /* 通道一 PeerJS：雙方在線即時送達 */
- ensureConn(msg.to,6000).then(function(conn){if(conn){try{conn.send({kind:"msg",msg:msg})}catch(e){}}})}
-function sendMessage(to,text,type){var msg=newMsg(to,text,type);var m=getMsgs();m.push(msg);setMsgs(m);
+ /* 通道一 PeerJS：雙方在線即時送達；照片分段傳送避免單包太大 */
+ ensureConn(msg.to,6000).then(function(conn){if(!conn)return;
+  try{if(msg.contentType==="photo"&&msg.photo){
+    var meta=Object.assign({},msg);delete meta.photo;
+    var size=32768,total=Math.ceil(msg.photo.length/size);
+    conn.send({kind:"photo-meta",msg:meta,total:total});
+    for(var i=0;i<total;i++)conn.send({kind:"photo-chunk",id:msg.id,index:i,
+     data:msg.photo.slice(i*size,(i+1)*size)});
+   }else conn.send({kind:"msg",msg:msg})}catch(e){}})}
+function sendMessage(to,text,type,extra){var msg=newMsg(to,text,type,extra);var m=getMsgs();m.push(msg);setMsgs(m);
  renderBubbles();renderChatList();renderRecords();renderRecent();
  deliverMsg(msg,false);return msg}
 function retryMsg(id){var msg=getMsgs().find(function(y){return y.id===id});
@@ -409,8 +495,8 @@ function receiveMessage(msg){if(!msg||!me||msg.to!==me.account||msg.from===me.ac
  if(!isNew)return; /* 去重：同一則只顯示/通知一次 */
  if(currentChat===msg.from)markRead(msg.from);
  renderChatList();renderBubbles();updateChatBadge();renderRecords();renderRecent();
- if(currentChat!==msg.from){toast(userByAccount(msg.from).name+" 傳來訊息");
-  if(document.hidden)notifyLocal("💬 "+userByAccount(msg.from).unit+" "+userByAccount(msg.from).name,msg.text)}}
+ if(currentChat!==msg.from){toast(userByAccount(msg.from).name+" 傳來"+(msg.contentType==="photo"?"照片":msg.contentType==="sticker"?"貼圖":"訊息"));
+  if(document.hidden)notifyLocal("💬 "+userByAccount(msg.from).unit+" "+userByAccount(msg.from).name,msgPreview(msg))}}
 function flushPending(){getMsgs().filter(function(m){
   return m.from===me.account&&!m.delivered}).forEach(function(m){deliverMsg(m,false)})}
 function flushPendingTo(acct){getMsgs().filter(function(m){
@@ -435,7 +521,7 @@ function lastMsg(acct){var m=getMsgs().filter(function(x){return x.from===acct||
 function renderChatList(){if(!me)return;$("chatList").innerHTML=contacts().map(function(u){var lm=lastMsg(u.account),n=unreadCount(u.account);
  return '<div class="chatItem" onclick="openChat(\''+u.account+'\')"><div class="avatar">'+esc(u.name[0]||"?")+'</div>'+
  '<div class="grow"><b>'+esc(u.unit)+' '+esc(u.name)+'</b> <span class="dot'+(presence[u.account]?" on":"")+'"></span>'+
- '<div class="muted">'+esc(lm?((lm.from===me.account?"我：":"")+lm.text):"尚無訊息")+'</div>'+
+ '<div class="muted">'+esc(lm?((lm.from===me.account?"我：":"")+msgPreview(lm)):"尚無訊息")+'</div>'+
  (lm?'<div class="muted">'+new Date(lm.ts).toLocaleString("zh-TW")+'</div>':"")+'</div>'+(n?'<span class="unread">'+n+'</span>':"")+'</div>'}).join("")||'<p class="muted">目前沒有可聊天的對象</p>';
  updateChatBadge()}
 function openChat(acct){currentChat=acct;showTab("chat");$("chatListCard").hidden=true;$("chatRoomCard").hidden=false;
@@ -445,26 +531,81 @@ function openChat(acct){currentChat=acct;showTab("chat");$("chatListCard").hidde
  $("chatVoiceBtn").onclick=function(){startDirectCall(acct,"voice")};
  $("chatVideoBtn").onclick=function(){startDirectCall(acct,"video")};
  markRead(acct);renderBubbles()}
-function closeChat(){currentChat=null;$("chatRoomCard").hidden=true;$("chatListCard").hidden=false;renderChatList()}
+function closeChat(){hidePanels();cancelPendingPhoto();currentChat=null;$("chatRoomCard").hidden=true;$("chatListCard").hidden=false;renderChatList()}
 function renderBubbles(){if(!currentChat)return;var m=getMsgs().filter(function(x){
  return (x.from===me.account&&x.to===currentChat)||(x.from===currentChat&&x.to===me.account)});
  $("bubbles").innerHTML=m.map(function(x){var mine=x.from===me.account;
   var meta=new Date(x.ts).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"})+
-   (mine?(x.read?"・已讀":x.delivered?"・已送達":x.pushed?"・已送出（對方開 App 後收到）":"・待發送（自動重試中）"):"");
+   (mine?(x.read?"・已讀":x.delivered?"・已送達":x.pushed?(x.contentType==="photo"?"・已送出通知（雙方同時開 App 時補送照片）":"・已送出（對方開 App 後收到）"):"・待發送（自動重試中）"):"");
   var retry=(mine&&!x.delivered)?' <button class="btn2" style="padding:4px 12px" onclick="retryMsg(\''+x.id+'\')">重試傳送</button>':"";
-  return '<div class="msg'+(mine?" me":"")+'">'+esc(x.text)+'<div class="meta">'+meta+retry+'</div></div>'}).join("");
+  var body;
+  if(x.contentType==="sticker")body='<div class="stBig">'+esc((x.sticker&&x.sticker.emoji)||"🎁")+
+   '</div><div class="stLabel">'+esc((x.sticker&&x.sticker.label)||"")+'</div>';
+  else if(x.contentType==="photo")body=x.photo?
+   '<img class="photo" src="'+x.photo+'" alt="照片" onclick="openPhotoViewer(\''+x.id+'\')">':
+   '<div>📷 照片（較舊照片已因手機空間不足移除）</div>';
+  else body=esc(x.text);
+  return '<div class="msg'+(mine?" me":"")+(x.contentType==="sticker"?" sticker":"")+'">'+body+
+   '<div class="meta">'+meta+retry+'</div></div>'}).join("");
  $("bubbles").scrollTop=$("bubbles").scrollHeight}
+var EMOJIS=["😀","😂","🥰","😍","😊","👍","👌","🙏","❤️","🎉","👏","💪","😢","😡","😴","🤔","👋","🙌","🔥","⭐","☀️","🌧️","🏠","📦","🔔","🚪","🔧","💡","🚗","🐶"];
+var STICKERS=[{emoji:"👍",label:"收到"},{emoji:"🙏",label:"謝謝"},{emoji:"📦",label:"包裹到了"},
+ {emoji:"🏠",label:"在家"},{emoji:"⏰",label:"稍等一下"},{emoji:"❤️",label:"愛心"},
+ {emoji:"😂",label:"哈哈"},{emoji:"🎉",label:"恭喜"},{emoji:"👌",label:"沒問題"},
+ {emoji:"🚪",label:"請開門"},{emoji:"🔧",label:"需要維修"},{emoji:"🌧️",label:"下雨小心"}];
+function renderPanels(){$("emojiGrid").innerHTML=EMOJIS.map(function(e){
+  return '<button onclick="insertEmoji(\''+e+'\')">'+e+'</button>'}).join("");
+ $("stickerGrid").innerHTML=STICKERS.map(function(st,i){
+  return '<button onclick="sendSticker('+i+')"><span class="stEmoji">'+st.emoji+'</span>'+esc(st.label)+'</button>'}).join("")}
+function togglePanel(id){["emojiPanel","stickerPanel","photoPanel"].forEach(function(x){
+  $(x).hidden=x===id?!$(x).hidden:true});
+ if(id!=="photoPanel"&&!$(id).hidden)$("bubbles").scrollTop=$("bubbles").scrollHeight}
+function hidePanels(){["emojiPanel","stickerPanel","photoPanel"].forEach(function(x){$(x).hidden=true})}
+function insertEmoji(e){var inp=$("msgInput"),a=inp.selectionStart||inp.value.length,
+ b=inp.selectionEnd||inp.value.length;
+ inp.value=inp.value.slice(0,a)+e+inp.value.slice(b);inp.focus();
+ try{inp.setSelectionRange(a+e.length,a+e.length)}catch(err){}}
+function sendSticker(i){if(!currentChat)return;var st=STICKERS[i];
+ sendMessage(currentChat,"[貼圖] "+st.emoji+" "+st.label,"chat",
+  {contentType:"sticker",sticker:{emoji:st.emoji,label:st.label}})}
+function onPhotoChosen(input){var f=input.files&&input.files[0];input.value="";if(!f)return;
+ if(f.type.indexOf("image/")!==0){toast("請選照片檔案");return}
+ toast("照片處理中…");
+ var url=URL.createObjectURL(f),img=new Image();
+ img.onload=function(){URL.revokeObjectURL(url);
+  var max=1024,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  var w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+  var cv=document.createElement("canvas");cv.width=w;cv.height=h;
+  var ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+  var data=cv.toDataURL("image/jpeg",0.7);
+  pendingPhoto=data;$("photoPreviewImg").src=data;
+  $("photoPreviewInfo").textContent="已縮小為 "+w+"×"+h+"，約 "+Math.round(data.length*0.75/1024)+" KB";
+  $("photoPreviewBar").style.display="flex"};
+ img.onerror=function(){URL.revokeObjectURL(url);toast("這張照片讀不出來，請換一張")};
+ img.src=url}
+function cancelPendingPhoto(){pendingPhoto=null;$("photoPreviewBar").style.display="none"}
+function sendPendingPhoto(){if(!pendingPhoto||!currentChat)return;
+ sendMessage(currentChat,"[照片]","chat",{contentType:"photo",photo:pendingPhoto});
+ cancelPendingPhoto();hidePanels();toast("照片傳送中，對方不在線會自動補送")}
+function openPhotoViewer(id){var x=getMsgs().find(function(y){return y.id===id});
+ if(!x||!x.photo)return;$("photoViewerImg").src=x.photo;
+ $("photoViewerCap").textContent=userByAccount(x.from).unit+" "+userByAccount(x.from).name+"・"+
+  new Date(x.ts).toLocaleString("zh-TW");$("photoViewer").style.display="block"}
+function closePhotoViewer(){$("photoViewer").style.display="none";$("photoViewerImg").src=""}
 function sendCurrentMessage(){var t=$("msgInput").value.trim();if(!t||!currentChat)return;
  $("msgInput").value="";sendMessage(currentChat,t)}
 function setRecCat(c){recCat=c;document.querySelectorAll("#recCats button").forEach(function(b){
  b.classList.toggle("on",b.dataset.cat===c)});renderRecords()}
 function msgStatus(x){if(x.from!==me.account)return x.read?"已讀":"未讀";
- return x.read?"已讀":x.delivered?"已送達":x.pushed?"已送出（對方開 App 後收到）":"待發送（目前連不上推播服務，自動重試中）"}
+ return x.read?"已讀":x.delivered?"已送達":x.pushed?(x.contentType==="photo"?"已送出通知（雙方同時開 App 時補送照片）":"已送出（對方開 App 後收到）"):"待發送（目前連不上推播服務，自動重試中）"}
 function recItemHtml(x){var mine=x.from===me.account;var other=userByAccount(mine?x.to:x.from);
  return '<div class="recItem'+(highlightMsgId===x.id?" hl":"")+'" onclick="openChat(\''+other.account+'\')">'+
  '<span class="'+(mine?"dirOut":"dirIn")+'">'+(mine?"➡️ 我傳出":"⬅️ 對方傳來")+'</span> '+
  '<b>'+esc(other.unit)+' '+esc(other.name)+'</b> <span class="badge">'+typeLabel(inferType(x))+'</span>'+
- '<div style="margin:8px 0;font-size:1.05em">'+esc(x.text)+'</div>'+
+ (contentLabel(x)?' <span class="badge">'+contentLabel(x)+'</span>':"")+
+ '<div style="margin:8px 0;font-size:1.05em">'+esc(msgPreview(x))+'</div>'+
+ (x.contentType==="photo"&&x.photo?'<img class="recThumb" src="'+x.photo+'" alt="照片縮圖">':"")+
+ (x.contentType==="sticker"?'<div style="font-size:56px">'+esc((x.sticker&&x.sticker.emoji)||"🎁")+'</div>':"")+
  '<div class="muted">'+new Date(x.ts).toLocaleString("zh-TW")+'・狀態：'+msgStatus(x)+'</div>'+
  (mine&&!x.delivered?'<button class="btn2" style="margin-top:8px" onclick="event.stopPropagation();retryMsg(\''+x.id+'\')">重試傳送</button>':"")+'</div>'}
 function renderRecords(){if(!me||!$("recList"))return;
@@ -478,7 +619,7 @@ function renderRecords(){if(!me||!$("recList"))return;
   if(recCat!=="all"&&inferType(x)!==recCat)return false;
   var other=x.from===me.account?x.to:x.from;
   if(sel.value&&other!==sel.value)return false;
-  if(q&&(x.text+" "+userByAccount(other).unit+" "+userByAccount(other).name).indexOf(q)<0)return false;
+  if(q&&((x.text||"")+" "+msgPreview(x)+" "+userByAccount(other).unit+" "+userByAccount(other).name).indexOf(q)<0)return false;
   return true});
  $("recCount").textContent="共 "+list.length+" 則（點任一筆進對話看完整上下文）";
  $("recList").innerHTML=list.length?list.map(recItemHtml).join(""):
