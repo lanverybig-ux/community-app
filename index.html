@@ -43,6 +43,7 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 .recItem{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;background:#fff;cursor:pointer;text-align:left;width:100%}
 .recItem.hl{border-color:var(--amber);background:#fff7e6}
 .dirOut{color:var(--teal);font-weight:900}.dirIn{color:var(--amber);font-weight:900}
+.house.newAccount{border:2.5px solid var(--green,#1a9e54);background:#eefaf2}
 .catBtns{display:flex;gap:8px;flex-wrap:wrap}.catBtns button{background:#fff;border:1.5px solid var(--line)}
 .catBtns button.on{background:var(--dark);color:#fff}
 .composer{display:flex;flex-direction:column;gap:8px}
@@ -100,7 +101,7 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 <div id="unsignedView" class="wrap" hidden>
  <div class="card"><h1>⏳ 帳號尚未簽收啟用</h1>
  <p>你的帳號 <b id="unsignedAccount"></b> 已經建立，但還沒完成簽收，所以還不能登入使用。</p>
- <p class="notice">請到管理室簽收領取帳號。管理員在系統按「用戶簽收」後，你再用初始密碼登入，填姓名、電話並改成自己的密碼，就可以使用了。</p>
+ <p class="notice">請洽管理室（管理人員請洽 Admin）簽收領取帳號。對方在系統的「帳號名冊清單」按「用戶簽收」開啟首次領取後，你再用初始密碼登入，填姓名、電話並改成自己的密碼，就可以使用了。</p>
  <button class="btn big" onclick="logout()">登出</button></div>
 </div>
 
@@ -209,6 +210,19 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 </section>
 
 <section id="tab-roster" hidden>
+ <div class="card" id="accountRosterCard"><h2>📒 帳號名冊清單</h2>
+ <p class="muted" id="accountRosterDesc">建立好的帳號都在這裡。在這裡按「用戶簽收」開啟首次領取，住戶才能登入填資料改密碼；忘記密碼也在這裡按「密碼重設」。</p>
+ <p id="accountCounts" style="font-weight:700"></p>
+ <div class="catBtns" id="accountFilterBtns">
+ <button data-af="all" class="on" onclick="setAccountFilter('all')">全部</button>
+ <button data-af="unsigned" onclick="setAccountFilter('unsigned')">未簽收</button>
+ <button data-af="awaiting" onclick="setAccountFilter('awaiting')">已簽收，未領取</button>
+ <button data-af="claimed" onclick="setAccountFilter('claimed')">已領取</button></div>
+ <label>搜尋帳號／戶別／姓名</label><input id="accountSearch" placeholder="例如 a1203 或 12樓" oninput="renderAccountStatus()">
+ <button class="btn2 big" onclick="refreshAccountRoster()">🔄 重新整理名冊清單</button>
+ <div id="accountStatusList"></div>
+ <p class="notice"><b>用戶簽收與密碼重設：</b>對方來領帳號時按「用戶簽收（開啟首次領取）」，帳號才啟用可以登入。忘記密碼時按「密碼重設」，會先跳警告確認，確認後把密碼重設回統一預設密碼，下次登入必須再改密碼。</p>
+ </div>
  <div class="card" id="accountAdminCard"><h2 id="accountAdminTitle">🔑 帳號管理（管理室建立住戶帳號）</h2>
  <p class="muted" id="accountAdminDesc">帳號固定由管理室建立，初始密碼統一用下面的預設密碼。住戶到管理室簽收後，按帳號清單的「用戶簽收」啟用，住戶才能登入；第一次登入必須填姓名、電話並改密碼，改完才算「已領取」。</p>
  <h3>統一預設密碼</h3>
@@ -234,8 +248,6 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
  <label>建立結果（把帳號與初始密碼抄給住戶，可複製保存）</label>
  <textarea id="accountCreateResult" rows="7" readonly placeholder="建立後結果會出現在這裡"></textarea>
  <button class="btn2 big" onclick="copyAccountResult()">複製建立結果</button>
- <h3 style="margin-top:22px">帳號領取狀態</h3><div id="accountStatusList"></div>
- <p class="notice"><b>用戶簽收與密碼重設：</b>住戶來領帳號時按「用戶簽收」，帳號才啟用可以登入。住戶忘記密碼時按「密碼重設」，會先跳警告確認，確認後把密碼重設回統一預設密碼，住戶下次登入必須再改密碼。重設功能需要先在 Supabase 部署 reset-password Edge Function（布丁有給部署步驟），未部署時會顯示提示，不會假成功。</p>
  </div>
  <div class="card" id="rosterCard"><h2>住戶名冊</h2><input id="rosterSearch" placeholder="搜尋戶別或姓名" oninput="renderRoster()"><div id="roster"></div></div>
  <div class="card" id="parcelCard"><h2>📦 包裹登記</h2><p>對象：<b id="parcelTarget">尚未選擇</b></p>
@@ -401,7 +413,7 @@ function emailFor(account){return account+"@lancomm.app"}
 function mapProfile(r){return{id:r.id,account:r.account,name:r.name,unit:r.unit||"",role:r.role,
  community_id:r.community_id,unpaid:!!r.unpaid,unclaimed:!!r.unclaimed_parcel,
  phone:r.phone||"",mustChange:!!r.must_change_password,claimedAt:r.claimed_at||null,
- shift:r.shift||"",signedAt:r.signed_at||null}}
+ shift:r.shift||"",signedAt:r.signed_at||null,createdAt:r.created_at||null}}
 function mapMsg(r){return{id:r.id,from:accountOfId(r.from_profile),to:accountOfId(r.to_profile),
  fromId:r.from_profile,toId:r.to_profile,text:r.body||"",type:r.type,contentType:r.content_type||"text",
  sticker:r.content_type==="sticker"?{emoji:r.sticker_emoji||"🎁",label:r.sticker_label||""}:null,
@@ -630,8 +642,11 @@ function applyAccountAdminUI(){
   "🔑 帳號管理（Admin 設定管理員與住戶帳號）":
   "🔑 帳號管理（管理室建立住戶帳號）";
  $("accountAdminDesc").textContent=admin?
-  "管理員帳號由 Admin（你）建立；住戶帳號可由你或管理員建立。住戶簽收後按「用戶簽收」啟用，第一次登入必須填姓名、電話並改密碼。":
-  "住戶帳號由管理室建立，初始密碼統一用下面的預設密碼。管理員帳號由 Admin 設定，管理室不能建立或提昇管理員。住戶簽收後按「用戶簽收」啟用，第一次登入必須填姓名、電話並改密碼。";
+  "管理員帳號由 Admin（你）建立；住戶帳號可由你或管理員建立。建立後到上方「帳號名冊清單」按「用戶簽收」開啟首次領取，對方才能登入，第一次登入必須填姓名、電話並改密碼。":
+  "住戶帳號由管理室建立，初始密碼統一用下面的預設密碼。管理員帳號由 Admin 設定，管理室不能建立或提昇管理員。建立後到上方「帳號名冊清單」按「用戶簽收」開啟首次領取，住戶才能登入，第一次登入必須填姓名、電話並改密碼。";
+ $("accountRosterDesc").textContent=admin?
+  "全部帳號（管理員與住戶）都在這裡。按「用戶簽收」開啟首次領取，對方才能登入填資料改密碼；忘記密碼也在這裡按「密碼重設」。":
+  "住戶帳號都在這裡（管理員帳號由 Admin 管理）。按「用戶簽收」開啟首次領取，住戶才能登入填資料改密碼；忘記密碼也在這裡按「密碼重設」。";
  $("createAccountTitle").textContent=admin?"建立單一帳號（住戶或管理員）":"建立住戶帳號";
  $("newAccountRoleRow").hidden=!admin;
  if(!admin)$("newAccountRole").value="resident";
@@ -666,7 +681,7 @@ async function createCloudAccount(account,unit,name,role,password){
   var ins=await sb.from("profiles").insert({id:r.data.user.id,account:account,
    name:name,unit:unit,role:role,community_id:me.community_id,
    must_change_password:true,claimed_at:null,
-   signed_at:role==="resident"?null:new Date().toISOString()});
+   signed_at:null});
   if(ins.error)throw new Error("登入帳號已建立，但名冊資料寫入失敗："+ins.error.message+
    "（請確認已跑帳號流程 SQL，或請 Admin 在後台指派）");
  }finally{try{await client2.auth.signOut()}catch(e){}}}
@@ -692,13 +707,13 @@ async function createSingleAccount(){
   toast("這個帳號已經存在");return}
  toast("建立帳號中…");
  try{await createCloudAccount(account,unit,name,role,password);
-  appendCreateResult(account+"\t"+unit+"\t初始密碼："+password+"\t建立成功"+
-   (role==="resident"?"（未簽收，住戶簽收後按「用戶簽收」啟用）":"（管理員帳號，已啟用）"));
+  appendCreateResult(account+"\t"+unit+"\t初始密碼："+password+"\t建立成功（未簽收，請到上方帳號名冊清單按「用戶簽收」開啟首次領取）");
   $("newAccount").value="";$("newAccountUnit").value="";
   $("newAccountName").value="";$("newAccountPassword").value="";
+  lastCreatedAccount=account;accountFilter="unsigned";syncAccountFilterBtns();
   await loadProfiles();renderRoster();renderAccountStatus();renderAssignList();
-  toast(role==="resident"?"帳號 "+account+" 建立成功，住戶簽收後請按「用戶簽收」啟用"
-   :"管理員帳號 "+account+" 建立成功，請把初始密碼交給管理人員")}
+  document.getElementById("accountRosterCard").scrollIntoView({behavior:"smooth"});
+  toast("已建立 "+account+"，請在上方名冊清單按「用戶簽收」開啟首次領取")}
  catch(e){appendCreateResult(account+"\t"+unit+"\t建立失敗："+authErrText(e));
   toast("建立失敗："+authErrText(e))}}
 function updateBulkPasswordMode(){
@@ -731,8 +746,10 @@ async function bulkCreateAccounts(){
     phone:"",shift:"",signedAt:null})}
   catch(e){appendCreateResult(account+"\t"+unit+"\t建立失敗："+authErrText(e));fail++}
   await new Promise(function(res){setTimeout(res,350)})}
+ accountFilter="unsigned";syncAccountFilterBtns();
  await loadProfiles();renderRoster();renderAccountStatus();renderAssignList();
- toast("批量建立完成：成功 "+ok+"、略過 "+skip+"、失敗 "+fail)}
+ document.getElementById("accountRosterCard").scrollIntoView({behavior:"smooth"});
+ toast("批量建立完成：成功 "+ok+"、略過 "+skip+"、失敗 "+fail+"。請在名冊清單逐戶按「用戶簽收」開啟首次領取")}
 function copyAccountResult(){
  var box=$("accountCreateResult");
  if(!box.value){toast("還沒有建立結果可複製");return}
@@ -741,39 +758,77 @@ function copyAccountResult(){
   navigator.clipboard.writeText(box.value).then(function(){toast("建立結果已複製")},
    function(){document.execCommand("copy");toast("建立結果已複製")});
  else{document.execCommand("copy");toast("建立結果已複製")}}
+var accountFilter="all",lastCreatedAccount=null;
+function accountState(u){
+ if(u.role!=="admin"&&!u.signedAt)return"unsigned";
+ return u.mustChange?"awaiting":"claimed"}
 function claimedLabel(u){
- if(u.role==="resident"&&!u.signedAt)return"未簽收（還不能登入）";
- return u.mustChange?"已簽收，未領取（尚未完成第一次設定）":"已領取"}
+ return{unsigned:"未簽收（還不能登入）",
+  awaiting:"已簽收，未領取（等待首次登入）",claimed:"已領取"}[accountState(u)]}
+function setAccountFilter(f){accountFilter=f;syncAccountFilterBtns();renderAccountStatus()}
+function syncAccountFilterBtns(){
+ document.querySelectorAll("#accountFilterBtns button").forEach(function(b){
+  b.className=b.dataset.af===accountFilter?"on":""})}
+async function refreshAccountRoster(){
+ await loadProfiles();renderAccountStatus();renderRoster();renderAssignList();
+ toast("名冊清單已重新整理")}
+function fmtTime(t){return t?new Date(t).toLocaleString("zh-TW"):""}
 function renderAccountStatus(){
  if(!me||!isManagerSide()||!$("accountStatusList"))return;
- var list=profilesCache.filter(function(u){
+ var all=profilesCache.filter(function(u){
   if(u.community_id!==me.community_id||u.account===me.account)return false;
   /* 管理員只管理住戶帳號；管理員帳號清單只有 Admin 看得到 */
   return me.role==="admin"||u.role==="resident"});
+ var counts={unsigned:0,awaiting:0,claimed:0};
+ all.forEach(function(u){counts[accountState(u)]++});
+ $("accountCounts").textContent="共 "+all.length+" 個帳號｜未簽收 "+counts.unsigned+
+  "｜已簽收未領取 "+counts.awaiting+"｜已領取 "+counts.claimed;
+ var q=($("accountSearch").value||"").trim().toLowerCase();
+ var order={unsigned:0,awaiting:1,claimed:2};
+ var list=all.filter(function(u){
+  if(accountFilter!=="all"&&accountState(u)!==accountFilter)return false;
+  if(q&&(u.account+" "+u.unit+" "+u.name).toLowerCase().indexOf(q)<0)return false;
+  return true}).sort(function(a,b){
+  return order[accountState(a)]-order[accountState(b)]||
+   (a.unit+a.account).localeCompare(b.unit+b.account,"zh-TW")});
  $("accountStatusList").innerHTML=list.length?list.map(function(u){
-  return '<div class="house"><div class="avatar">'+esc((u.name||"?")[0])+'</div><div class="grow">'+
+  var st=accountState(u);
+  var canSign=st==="unsigned"&&(me.role==="admin"||u.role==="resident");
+  var canReset=u.role!=="admin"&&(me.role==="admin"||u.role==="resident");
+  return '<div class="house'+(u.account===lastCreatedAccount?" newAccount":"")+'">'+
+  '<div class="avatar">'+esc((u.name||"?")[0])+'</div><div class="grow">'+
   '<b>'+esc(u.unit)+' '+esc(u.name)+'</b>（帳號 '+esc(u.account)+'） '+
   '<span class="badge">'+({admin:"Admin",manager:"管理員",resident:"住戶"}[u.role]||u.role)+'</span> '+
   '<span class="badge">'+claimedLabel(u)+'</span>'+
+  (u.account===lastCreatedAccount?' <span class="badge">剛建立</span>':"")+
   (u.shift?'<div class="muted">班別：'+esc(u.shift)+'</div>':"")+
   (u.phone?'<div class="muted">電話：'+esc(u.phone)+'</div>':"")+
-  (u.signedAt&&u.role==="resident"?'<div class="muted">簽收時間：'+new Date(u.signedAt).toLocaleString("zh-TW")+'</div>':"")+
-  (u.claimedAt?'<div class="muted">領取時間：'+new Date(u.claimedAt).toLocaleString("zh-TW")+'</div>':"")+
+  (u.createdAt?'<div class="muted">建立時間：'+fmtTime(u.createdAt)+'</div>':"")+
+  (u.signedAt?'<div class="muted">簽收時間：'+fmtTime(u.signedAt)+'</div>':"")+
+  (u.claimedAt?'<div class="muted">領取時間：'+fmtTime(u.claimedAt)+'</div>':"")+
+  (st==="awaiting"?'<div class="muted">⏳ 等待首次登入領取（填姓名、電話並改密碼）</div>':"")+
   '<div class="row" style="margin-top:8px">'+
-  (u.role==="resident"&&!u.signedAt?'<button class="btn" onclick="signAccount(\''+u.id+'\',\''+u.account+'\')">✍️ 用戶簽收（啟用帳號）</button>':"")+
-  (u.role!=="admin"?'<button class="btnAmber" onclick="openResetWarn(\''+u.account+'\',\''+esc(u.unit+" "+u.name)+'\')">密碼重設</button>':"")+
+  (canSign?'<button class="btn" onclick="signAccount(\''+u.id+'\',\''+u.account+'\')">✍️ 用戶簽收（開啟首次領取）</button>':"")+
+  (canReset?'<button class="btnAmber" onclick="openResetWarn(\''+u.account+'\',\''+esc(u.unit+" "+u.name)+'\')">密碼重設</button>':"")+
   '</div></div></div>'}).join(""):
-  '<p class="muted">還沒有住戶帳號。用上面單一或批量建立後，會出現在這裡。</p>'}
+  '<p class="muted">'+(all.length?"這個篩選／搜尋下沒有帳號，換個狀態或關鍵字看看。":
+   "還沒有帳號。用下方「建立帳號」或批量建立後，帳號會立刻出現在這份名冊清單，再按「用戶簽收」開啟首次領取。")+'</p>'}
 async function signAccount(id,account){
  if(!isManagerSide()){toast("只有管理室／Admin 可以用戶簽收");return}
  var target=profilesCache.find(function(u){return u.id===id});
- if(!target||target.role!=="resident"){toast("用戶簽收只適用住戶帳號");return}
- if(!confirm("確定住戶（帳號 "+account+"）已到管理室簽收領取帳號嗎？\n\n按確定後帳號立刻啟用，住戶可以用預設密碼登入，第一次登入要填姓名、電話並改密碼。"))return;
+ if(!target||target.role==="admin"){toast("這個帳號不需要簽收");return}
+ if(me.role==="manager"&&target.role!=="resident"){
+  toast("管理員帳號由 Admin 簽收開啟，管理室只能簽收住戶");return}
+ if(target.signedAt){toast("這個帳號已經簽收過了");return}
+ var who=target.role==="manager"?"管理人員":"住戶";
+ if(!confirm("確定"+who+"（帳號 "+account+"）已簽收領取帳號嗎？\n\n按確定後帳號立刻啟用首次領取，對方可以用初始密碼登入，第一次登入要填姓名、電話"+
+  (target.role==="manager"?"、班別":"")+"並改密碼。"))return;
  var r=await sb.from("profiles").update(
   {signed_at:new Date().toISOString()}).eq("id",id);
- if(r.error){toast("簽收啟用失敗："+r.error.message);return}
+ if(r.error){toast("簽收開啟失敗："+r.error.message);return}
+ if(lastCreatedAccount===account)lastCreatedAccount=null;
  await loadProfiles();renderAccountStatus();renderRoster();renderAssignList();
- toast("帳號 "+account+" 已簽收啟用，住戶現在可以登入了")}
+ toast("帳號 "+account+" 已簽收開啟首次領取，對方現在可以登入了")}
 var resetTarget=null;
 function openResetWarn(account,label){
  if(!isManagerSide()){toast("只有管理室／Admin 可以重設密碼");return}
@@ -806,7 +861,7 @@ async function confirmResetPassword(){
    toast("重設服務尚未部署：請 Lan 先到 Supabase Edge Functions 部署 reset-password，再回來重設");
   else toast("密碼重設失敗："+m)}}
 function enterApp(u){me=u;
- if(u.role==="resident"&&!u.signedAt){
+ if(u.role!=="admin"&&!u.signedAt){
   $("loginView").hidden=true;$("appView").hidden=true;
   $("firstSetupView").hidden=true;$("bottomNav").hidden=true;
   $("unsignedAccount").textContent=u.account;
