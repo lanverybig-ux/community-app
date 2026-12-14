@@ -70,16 +70,30 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 </style></head><body>
 <div id="loginView" class="wrap">
  <div class="card"><h1>🏠 社區通訊 App</h1><p class="muted">雲端版（測試）・會員登入・訊息／語音／影像，像 LINE 專供社區使用。</p>
- <div class="notice">雲端版說明：帳號、訊息、照片都存在雲端，換手機登入紀錄還在。第一次使用請先在下方註冊（帳號例如 lan、manager、a1203，密碼自己設定至少 6 字），註冊後由 Admin 指派到社區才能使用名冊與訊息。來電推播仍用免費 ntfy 提醒（只提醒「有來電／有新訊息」，不傳內容）。</div>
+ <div class="notice">帳號由管理室統一發放，不用自己註冊。第一次登入請用管理室給的初始密碼，登入後要填姓名、電話並改成自己的密碼。帳號、訊息、照片都存在雲端，換手機登入紀錄還在。來電推播仍用免費 ntfy 提醒（只提醒「有來電／有新訊息」，不傳內容）。</div>
  <h2>登入</h2><label>帳號</label><input id="loginAccount" autocomplete="username" placeholder="例如 a1203">
- <label>密碼</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="註冊時設定的密碼">
+ <label>密碼</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="初始密碼，或你第一次登入後改過的密碼">
  <button class="btn big" onclick="doLogin()">登入</button>
- <h3>常用帳號（點一下只填帳號，密碼自己輸入；沒註冊過請先在下方註冊）</h3><div id="testAccounts"></div></div>
- <div class="card"><h2>註冊新住戶帳號</h2>
- <label>戶別</label><input id="regUnit" placeholder="例如 B棟5樓之2"><label>姓名</label><input id="regName" placeholder="例如 林小姐">
- <label>帳號（英數字）</label><input id="regAccount" placeholder="例如 b0502"><label>密碼</label><input id="regPassword" type="password">
- <button class="btn2 big" onclick="doRegister()">註冊並登入</button>
- <p class="muted">註冊一律是住戶身分，之後由 Admin 提昇為管理員／Admin 並指派社區。若註冊後跳出「email 確認」提示，請 Lan 到 Supabase 後台 Authentication → Sign In / Providers → Email，關閉 Confirm email 後再登入。</p></div>
+ <h3>常用帳號（點一下只填帳號，密碼自己輸入）</h3><div id="testAccounts"></div></div>
+ <details class="card"><summary style="font-weight:900;cursor:pointer">第一次使用？建立第一個 Admin 帳號（僅供 Lan 首次設定）</summary>
+ <p class="muted">住戶與管理室帳號都由管理室／Admin 在後台建立，不要在這裡註冊。這裡只用來建立第一個帳號（例如 lan），建好後再到 Supabase SQL Editor 跑提昇 SQL，把它設為 Admin 並建立社區；之後就不用再用這個入口。</p>
+ <label>戶別</label><input id="regUnit" value="營運後台"><label>姓名</label><input id="regName" value="Lan">
+ <label>帳號（英數字）</label><input id="regAccount" value="lan"><label>密碼（至少 6 字）</label><input id="regPassword" type="password">
+ <button class="btn2 big" onclick="doCreateFirstAdmin()">建立第一個帳號並登入</button>
+ <p class="muted">若跳出「email 確認」提示，請 Lan 到 Supabase 後台 Authentication → Sign In / Providers → Email，關閉 Confirm email 後再登入。</p></details>
+</div>
+
+<div id="firstSetupView" class="wrap" hidden>
+ <div class="card"><h1>第一次登入設定</h1>
+ <p>歡迎使用社區通訊 App。為了確認帳號是本人在用，請填好姓名、電話，並把管理室給的初始密碼改成你自己的密碼。完成前還不能進入主畫面。</p>
+ <p class="notice">帳號：<b id="firstSetupAccount"></b><br>戶別：<b id="firstSetupUnit"></b></p>
+ <label>姓名</label><input id="firstName" placeholder="例如 王媽媽" autocomplete="name">
+ <label>電話</label><input id="firstPhone" placeholder="例如 0912-345-678" autocomplete="tel" inputmode="tel">
+ <label>新密碼（至少 6 字，不能跟初始密碼相同）</label><input id="firstPassword" type="password" autocomplete="new-password">
+ <label>再輸入一次新密碼</label><input id="firstPassword2" type="password" autocomplete="new-password">
+ <button class="btn big" onclick="completeFirstSetup()">完成設定，進入 App</button>
+ <button class="btn2 big" style="margin-top:10px" onclick="logout()">不是我的帳號，登出</button>
+ <p class="muted">電話只給管理室聯絡用，不會顯示給其他住戶。</p></div>
 </div>
 
 <div id="appView" hidden>
@@ -111,6 +125,15 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 <textarea id="repairText" rows="3" placeholder="例如 浴室天花板漏水"></textarea>
 <button class="btn big" onclick="submitRepair()">送出報修</button><div id="myRepairs" style="margin-top:10px"></div></div>
 <div class="card"><h2>我的通知紀錄（包裹／訪客）</h2><div id="myItems" class="muted">尚無紀錄</div></div>
+ <div class="card" id="accountSettingsCard"><h2>👤 我的帳號設定</h2>
+ <p class="muted">姓名與電話可隨時修改；電話只給管理室聯絡用，不顯示給其他住戶。</p>
+ <label>姓名</label><input id="settingName" autocomplete="name">
+ <label>電話</label><input id="settingPhone" autocomplete="tel" inputmode="tel">
+ <button class="btn big" onclick="saveProfileSettings()">儲存姓名／電話</button>
+ <label style="display:block;margin-top:16px">目前密碼</label><input id="settingCurrentPassword" type="password" autocomplete="current-password">
+ <label>新密碼（至少 6 字）</label><input id="settingNewPassword" type="password" autocomplete="new-password">
+ <label>再輸入一次新密碼</label><input id="settingNewPassword2" type="password" autocomplete="new-password">
+ <button class="btn2 big" onclick="changeMyPassword()">修改密碼</button></div>
  <div class="card" id="pushCard"><h2>🔔 來電推播設定（沒開頁面也響）</h2>
  <p>只要設定一次，之後管理室或住戶打給你、傳訊息給你，就算沒開這個頁面，手機也會跳通知。點通知就會打開 App 接聽。</p>
  <ol style="line-height:1.9;padding-left:22px">
@@ -177,6 +200,29 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 </section>
 
 <section id="tab-roster" hidden>
+ <div class="card" id="accountAdminCard"><h2>🔑 帳號管理（管理室建立住戶帳號）</h2>
+ <p class="muted">帳號固定由管理室建立，再把帳號與初始密碼交給住戶。住戶第一次登入必須填姓名、電話並改密碼；改完才算「已領取」。</p>
+ <h3>建立單一帳號</h3>
+ <label>帳號（英數字，例如 a1203）</label><input id="newAccount" placeholder="例如 a1203">
+ <label>戶別顯示</label><input id="newAccountUnit" placeholder="例如 A棟12樓之3">
+ <label>姓名（可先空白，住戶第一次登入自己填）</label><input id="newAccountName" placeholder="可留空">
+ <label>身分</label><select id="newAccountRole"><option value="resident">住戶</option><option value="manager" id="newAccountManagerOption">管理員（只有 Admin 可建立）</option></select>
+ <label>初始密碼（留空自動產生）</label><input id="newAccountPassword" placeholder="留空就自動產生臨時密碼">
+ <button class="btn big" onclick="createSingleAccount()">建立帳號</button>
+ <h3 style="margin-top:22px">批量建立住戶帳號</h3>
+ <p class="muted">一行一戶，格式：帳號,戶別（姓名可再加在後面）。例如：<br>a0101,A棟1樓之1<br>a0102,A棟1樓之2</p>
+ <textarea id="bulkAccounts" rows="7" placeholder="a0101,A棟1樓之1&#10;a0102,A棟1樓之2"></textarea>
+ <label>批量初始密碼方式</label><select id="bulkPasswordMode" onchange="updateBulkPasswordMode()">
+ <option value="random">每戶不同臨時密碼（建議）</option><option value="unified">全部同一組初始密碼</option></select>
+ <label>統一初始密碼（選同一組時填，至少 6 字）</label><input id="bulkInitialPassword" placeholder="例如 welcome2026">
+ <button class="btn big" onclick="bulkCreateAccounts()">批量建立</button>
+ <p class="muted">一次建很多戶可能碰到 Supabase 建立帳號的速率限制；失敗的會列在結果裡，稍等再重跑那幾行即可，已建好的會自動略過。</p>
+ <label>建立結果（把帳號與初始密碼抄給住戶，可複製保存）</label>
+ <textarea id="accountCreateResult" rows="7" readonly placeholder="建立後結果會出現在這裡"></textarea>
+ <button class="btn2 big" onclick="copyAccountResult()">複製建立結果</button>
+ <h3 style="margin-top:22px">帳號領取狀態</h3><div id="accountStatusList"></div>
+ <p class="notice"><b>重設別人密碼的限制：</b>目前前端沒有權限直接改別人的登入密碼（Supabase 需要後台管理權限，不能放在網頁裡）。住戶忘記密碼時，先請 Admin 到 Supabase 後台 Authentication → Users 找到該帳號重設密碼，再回來按「標記下次登入須改密碼」，住戶用臨時密碼登入後會被要求再改一次。正式給住戶前，建議再做一個後台小服務處理重設。</p>
+ </div>
  <div class="card" id="rosterCard"><h2>住戶名冊</h2><input id="rosterSearch" placeholder="搜尋戶別或姓名" oninput="renderRoster()"><div id="roster"></div></div>
  <div class="card" id="parcelCard"><h2>📦 包裹登記</h2><p>對象：<b id="parcelTarget">尚未選擇</b></p>
  <label>包裹內容</label><input id="parcelText" placeholder="例如 黑貓宅配一箱"><label>備註</label><input id="parcelNote" placeholder="冷藏、易碎、放警衛室左邊櫃…">
@@ -204,7 +250,7 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 <div class="switchRow"><span>簡訊備援（選配，未串接）</span><input type="checkbox" id="featSms" onchange="toggleFeature('sms',this.checked)"></div>
 </div>
 <div class="card"><h2>帳號指派（未掛社區／身分提昇）</h2>
-<p class="muted">新註冊帳號會出現在這裡。把帳號加入你的社區，或提昇為管理員；管理室帳號請提昇為「管理員」。</p>
+<p class="muted">未掛社區的帳號（例如第一個 Admin 帳號）會出現在這裡。把帳號加入你的社區，或提昇為管理員。住戶帳號請到名冊頁的「帳號管理」建立。</p>
 <div id="assignList"></div></div></section>
 </div></div>
 
@@ -234,7 +280,7 @@ var PREFIX="lan-community-v1-";
 var SUPABASE_URL="https://glwjvqezanomxhpnoaeq.supabase.co";
 var SUPABASE_KEY="sb_publishable_ZSR-lnyM2h9Q1gr8RTsngQ_X4Pmaow5"; /* publishable 公開鑰匙，安全靠 RLS */
 var sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-var PRESET=[ /* 只作快速填入帳號用，真正的帳號在雲端註冊 */
+var PRESET=[ /* 只作快速填入帳號用，真正的帳號由管理室在雲端建立 */
  {account:"lan",name:"Lan（Admin）",unit:"營運後台"},
  {account:"manager",name:"管理室",unit:"主管者／管理員"},
  {account:"a1203",name:"王媽媽",unit:"A棟12樓之3"},
@@ -246,7 +292,7 @@ var me=null,peer=null,conns={},presence={},currentChat=null,targets={parcel:null
 var features={voice:true,video:true,chat:true,sms:false}; /* 由雲端 communities 載入 */
 var call={media:null,stream:null,timer:null,seconds:0,incoming:null,target:null,type:"voice",cancelled:false,outgoing:false,answered:false,logged:true};
 var pendingIncoming=null,pendingMsg=null,highlightMsgId=null,recCat="all",ringTimer=null,audioCtx=null;
-var retryTimer=null,pendingPhoto=null;
+var retryTimer=null,pendingPhoto=null,initialPasswordUsed="";
 (function(){var q=new URLSearchParams(location.search);
  if(q.get("incoming"))pendingIncoming={from:q.get("incoming"),mode:q.get("mode")||"voice",ts:Date.now()}})();
 function $(id){return document.getElementById(id)}
@@ -326,7 +372,8 @@ function setMsgs(m){cloudMsgs=m;return true}
 /* ---------- Supabase cloud ---------- */
 function emailFor(account){return account+"@lancomm.app"}
 function mapProfile(r){return{id:r.id,account:r.account,name:r.name,unit:r.unit||"",role:r.role,
- community_id:r.community_id,unpaid:!!r.unpaid,unclaimed:!!r.unclaimed_parcel}}
+ community_id:r.community_id,unpaid:!!r.unpaid,unclaimed:!!r.unclaimed_parcel,
+ phone:r.phone||"",mustChange:!!r.must_change_password,claimedAt:r.claimed_at||null}}
 function mapMsg(r){return{id:r.id,from:accountOfId(r.from_profile),to:accountOfId(r.to_profile),
  fromId:r.from_profile,toId:r.to_profile,text:r.body||"",type:r.type,contentType:r.content_type||"text",
  sticker:r.content_type==="sticker"?{emoji:r.sticker_emoji||"🎁",label:r.sticker_label||""}:null,
@@ -335,7 +382,12 @@ function mapMsg(r){return{id:r.id,from:accountOfId(r.from_profile),to:accountOfI
 async function loadProfiles(){var r=await sb.from("profiles").select("*").order("created_at");
  if(r.error){console.warn(r.error);return}
  profilesCache=(r.data||[]).map(mapProfile);
- var mine=profileById(me.id);if(mine)me=mine}
+ /* 電話放私有表：住戶只讀得到自己的，管理室讀得到自己社區的 */
+ try{var pr=await sb.from("profile_private").select("*");
+  if(!pr.error)(pr.data||[]).forEach(function(x){var u=profileById(x.profile_id);
+   if(u)u.phone=x.phone||""})}catch(e){console.warn(e)}
+ var mine=profileById(me.id);if(mine)me=mine;
+ renderAccountSettings()}
 async function loadCommunity(){communityRow=null;
  if(me.community_id){var r=await sb.from("communities").select("*").eq("id",me.community_id).maybeSingle();
   if(!r.error)communityRow=r.data}
@@ -402,32 +454,38 @@ async function loadItemsAndRepairs(){if(!sb||!me)return;
  cloudRepairs=rs[2].data||[];
  renderItems();renderRepairs()}
 async function loadCloudData(){await loadProfiles();await loadCommunity();
- applyFeatures();renderAll();renderAssignList();
+ applyFeatures();renderAll();renderAssignList();renderAccountStatus();
  await fetchCloudMessages();await loadItemsAndRepairs();subscribeRealtime()}
 function managerAccount(){var m=profilesCache.find(function(u){
  return u.role==="manager"&&u.community_id===me.community_id});return m?m.account:null}
 function callManager(type){var a=managerAccount();
- if(!a){toast(me.community_id?"管理室帳號尚未註冊或未被指派，請通知 Admin":"你的帳號還沒被指派到社區");return}
+ if(!a){toast(me.community_id?"管理室帳號尚未建立或未被指派，請通知 Admin":"你的帳號還沒被指派到社區");return}
  startDirectCall(a,type)}
 function chatManager(){var a=managerAccount();
- if(!a){toast(me.community_id?"管理室帳號尚未註冊或未被指派，請通知 Admin":"你的帳號還沒被指派到社區");return}
+ if(!a){toast(me.community_id?"管理室帳號尚未建立或未被指派，請通知 Admin":"你的帳號還沒被指派到社區");return}
  openChat(a)}
-/* ---------- login / register ---------- */
+/* ---------- login / first setup / account creation ---------- */
 function renderTestAccounts(){$("testAccounts").innerHTML=PRESET.map(function(u){
  return '<button class="testAcct" onclick="fillLogin(\''+u.account+'\')">'+esc(u.unit)+' '+esc(u.name)+'（帳號 '+u.account+'）</button>'}).join("")}
 function fillLogin(a){$("loginAccount").value=a;$("loginPassword").focus()}
 function authErrText(e){var m=(e&&e.message)||"";
  if(/email not confirmed/i.test(m))return "這個帳號還沒通過 email 確認。請 Lan 到 Supabase 後台 Authentication → Sign In / Providers → Email，關閉 Confirm email 後再登入。";
- if(/invalid login credentials/i.test(m))return "帳號或密碼錯誤；沒註冊過請先在下方註冊。";
- if(/already registered|already exists/i.test(m))return "這個帳號已註冊，請直接登入。";
+ if(/invalid login credentials/i.test(m))return "帳號或密碼錯誤。帳號由管理室發放，忘記密碼請洽管理室。";
+ if(/already registered|already exists/i.test(m))return "這個帳號已經建立，請直接登入；忘記密碼請洽管理室。";
+ if(/rate limit|too many/i.test(m))return "建立帳號太頻繁，碰到 Supabase 速率限制，請等幾分鐘再試。";
  if(/password/i.test(m))return "密碼至少 6 個字。";
  return "失敗："+m}
 async function ensureProfile(user){var r=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
- if(r.data)return mapProfile(r.data);
+ if(r.data){var u=mapProfile(r.data);
+  try{var pr=await sb.from("profile_private").select("*").eq("profile_id",user.id).maybeSingle();
+   if(pr.data)u.phone=pr.data.phone||""}catch(e){}
+  return u}
  var md=user.user_metadata||{};
  var account=(md.account||user.email.split("@")[0]).toLowerCase();
  var ins=await sb.from("profiles").insert({id:user.id,account:account,
-  name:md.name||account,unit:md.unit||"",role:"resident"}).select().single();
+  name:md.name||account,unit:md.unit||"",role:"resident",
+  must_change_password:md.first_admin?false:true,
+  claimed_at:md.first_admin?new Date().toISOString():null}).select().single();
  if(ins.error)throw ins.error;return mapProfile(ins.data)}
 async function doLogin(){if(!sb){toast("雲端元件載入失敗，請檢查網路後重新整理");return}
  var a=$("loginAccount").value.trim().toLowerCase(),p=$("loginPassword").value;
@@ -435,25 +493,205 @@ async function doLogin(){if(!sb){toast("雲端元件載入失敗，請檢查網�
  toast("登入中…");
  var r=await sb.auth.signInWithPassword({email:emailFor(a),password:p});
  if(r.error){toast(authErrText(r.error));return}
+ initialPasswordUsed=p;
  try{enterApp(await ensureProfile(r.data.user))}
  catch(e){toast("讀取帳號資料失敗："+((e&&e.message)||e))}}
-async function doRegister(){if(!sb){toast("雲端元件載入失敗，請檢查網路後重新整理");return}
+async function doCreateFirstAdmin(){if(!sb){toast("雲端元件載入失敗，請檢查網路後重新整理");return}
  var unit=$("regUnit").value.trim(),name=$("regName").value.trim(),
  a=$("regAccount").value.trim().toLowerCase(),p=$("regPassword").value;
  if(!unit||!name||!/^[a-z0-9_-]{3,20}$/.test(a)||p.length<6){
   toast("請填戶別、姓名，帳號英數字3字以上，密碼至少6字");return}
- toast("註冊中…");
+ toast("建立第一個帳號中…");
  var r=await sb.auth.signUp({email:emailFor(a),password:p,
-  options:{data:{account:a,name:name,unit:unit}}});
+  options:{data:{account:a,name:name,unit:unit,first_admin:true}}});
  if(r.error){toast(authErrText(r.error));return}
  if(r.data.user&&r.data.user.identities&&r.data.user.identities.length===0){
-  toast("這個帳號已註冊，請直接登入。");return}
- if(!r.data.session){toast("註冊成功但需要 email 確認。請 Lan 到 Supabase 後台 Authentication → Sign In / Providers → Email，關閉 Confirm email，然後回來登入。");return}
+  toast("這個帳號已經建立，請直接登入。");return}
+ if(!r.data.session){toast("帳號已建立但需要 email 確認。請 Lan 到 Supabase 後台 Authentication → Sign In / Providers → Email，關閉 Confirm email，然後回來登入。");return}
  try{enterApp(await ensureProfile(r.data.user));
-  toast("註冊成功。帳號還沒掛社區，請等 Admin 指派（Lan 本人請跑提昇 SQL）")}
+  toast("第一個帳號建好了。接著請跑提昇 SQL，把它設為 Admin 並建立社區")}
  catch(e){toast("建立帳號資料失敗："+((e&&e.message)||e))}}
+function validPhone(v){return String(v||"").replace(/\D/g,"").length>=8}
+async function savePhone(phone){
+ var r=await sb.from("profile_private").upsert(
+  {profile_id:me.id,phone:phone,updated_at:new Date().toISOString()},
+  {onConflict:"profile_id"});
+ if(r.error)throw r.error}
+async function completeFirstSetup(){
+ var name=$("firstName").value.trim(),phone=$("firstPhone").value.trim(),
+ p1=$("firstPassword").value,p2=$("firstPassword2").value;
+ if(!name){toast("請填姓名");return}
+ if(!validPhone(phone)){toast("請填正確電話（至少 8 個數字）");return}
+ if(p1.length<6){toast("新密碼至少 6 個字");return}
+ if(p1!==p2){toast("兩次新密碼不一樣，請再確認");return}
+ if(initialPasswordUsed&&p1===initialPasswordUsed){
+  toast("新密碼不能跟初始密碼相同，請換一組");return}
+ toast("設定中…");
+ var ur=await sb.auth.updateUser({password:p1});
+ if(ur.error){toast("改密碼失敗："+authErrText(ur.error));return}
+ initialPasswordUsed=p1; /* 之後若儲存失敗重試，仍擋住用同一組 */
+ try{
+  await savePhone(phone);
+  var now=new Date().toISOString();
+  var r=await sb.from("profiles").update({name:name,
+   must_change_password:false,claimed_at:now}).eq("id",me.id);
+  if(r.error)throw r.error;
+  me.name=name;me.phone=phone;me.mustChange=false;me.claimedAt=now;
+  initialPasswordUsed="";
+  $("firstSetupView").hidden=true;
+  enterApp(me);toast("設定完成，歡迎使用")}
+ catch(e){toast("密碼已改，但資料儲存失敗："+((e&&e.message)||e)+"。請再按一次完成設定")}}
+function renderAccountSettings(){if(!me||!$("settingName"))return;
+ if(document.activeElement!==$("settingName"))$("settingName").value=me.name||"";
+ if(document.activeElement!==$("settingPhone"))$("settingPhone").value=me.phone||""}
+async function saveProfileSettings(){
+ var name=$("settingName").value.trim(),phone=$("settingPhone").value.trim();
+ if(!name){toast("姓名不能空白");return}
+ if(phone&&!validPhone(phone)){toast("電話格式不正確");return}
+ try{await savePhone(phone);
+  var r=await sb.from("profiles").update({name:name}).eq("id",me.id);
+  if(r.error)throw r.error;
+  me.name=name;me.phone=phone;
+  $("meTitle").textContent=(me.unit?me.unit+" ":"")+me.name;
+  await loadProfiles();renderRoster();renderChatList();renderAccountStatus();
+  toast("姓名／電話已儲存")}
+ catch(e){toast("儲存失敗："+((e&&e.message)||e))}}
+async function changeMyPassword(){
+ var cur=$("settingCurrentPassword").value,p1=$("settingNewPassword").value,
+ p2=$("settingNewPassword2").value;
+ if(!cur){toast("請先輸入目前密碼");return}
+ if(p1.length<6){toast("新密碼至少 6 個字");return}
+ if(p1!==p2){toast("兩次新密碼不一樣");return}
+ if(p1===cur){toast("新密碼不能跟目前密碼相同");return}
+ var vr=await sb.auth.signInWithPassword({email:emailFor(me.account),password:cur});
+ if(vr.error){toast("目前密碼不正確");return}
+ var ur=await sb.auth.updateUser({password:p1});
+ if(ur.error){toast("改密碼失敗："+authErrText(ur.error));return}
+ $("settingCurrentPassword").value="";$("settingNewPassword").value="";
+ $("settingNewPassword2").value="";toast("密碼已修改，下次登入請用新密碼")}
+function genTempPassword(){
+ var chars="abcdefghjkmnpqrstuvwxyz23456789",out="";
+ var buf=new Uint32Array(8);crypto.getRandomValues(buf);
+ for(var i=0;i<8;i++)out+=chars[buf[i]%chars.length];
+ return out}
+async function createCloudAccount(account,unit,name,role,password){
+ /* 用第二個 client 建帳號，避免把管理室自己登出；不保存它的 session */
+ var client2=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,
+  {auth:{storageKey:"lancomm-create-"+Date.now()+"-"+Math.random().toString(36).slice(2),
+   persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+ try{
+  var r=await client2.auth.signUp({email:emailFor(account),password:password,
+   options:{data:{account:account,name:name,unit:unit}}});
+  if(r.error)throw r.error;
+  if(!r.data.user)throw new Error("帳號建立沒有回傳使用者，請確認 Supabase 已關閉 Confirm email");
+  if(r.data.user.identities&&r.data.user.identities.length===0)
+   throw new Error("帳號已存在");
+  var ins=await sb.from("profiles").insert({id:r.data.user.id,account:account,
+   name:name,unit:unit,role:role,community_id:me.community_id,
+   must_change_password:true,claimed_at:null});
+  if(ins.error)throw new Error("登入帳號已建立，但名冊資料寫入失敗："+ins.error.message+
+   "（請確認已跑帳號流程 SQL，或請 Admin 在後台指派）");
+ }finally{try{await client2.auth.signOut()}catch(e){}}}
+function checkAccountAdminReady(){
+ if(!isManagerSide()){toast("只有管理室／Admin 可以建立帳號");return false}
+ if(!me.community_id){toast("你的帳號還沒掛社區，請先完成 Admin 提昇與社區建立");return false}
+ return true}
+function appendCreateResult(line){
+ var box=$("accountCreateResult");
+ box.value=(box.value?box.value+"\n":"")+line;box.scrollTop=box.scrollHeight}
+async function createSingleAccount(){
+ if(!checkAccountAdminReady())return;
+ var account=$("newAccount").value.trim().toLowerCase(),
+ unit=$("newAccountUnit").value.trim(),
+ name=$("newAccountName").value.trim()||(unit?unit+"住戶":"住戶"),
+ role=$("newAccountRole").value,
+ password=$("newAccountPassword").value||genTempPassword();
+ if(!/^[a-z0-9_-]{3,20}$/.test(account)){toast("帳號請用英數字，至少 3 字");return}
+ if(!unit){toast("請填戶別顯示");return}
+ if(password.length<6){toast("初始密碼至少 6 字");return}
+ if(role==="manager"&&me.role!=="admin"){toast("只有 Admin 可以建立管理員帳號");return}
+ if(profilesCache.some(function(u){return u.account===account})){
+  toast("這個帳號已經存在");return}
+ toast("建立帳號中…");
+ try{await createCloudAccount(account,unit,name,role,password);
+  appendCreateResult(account+"\t"+unit+"\t初始密碼："+password+"\t建立成功");
+  $("newAccount").value="";$("newAccountUnit").value="";
+  $("newAccountName").value="";$("newAccountPassword").value="";
+  await loadProfiles();renderRoster();renderAccountStatus();renderAssignList();
+  toast("帳號 "+account+" 建立成功，請把初始密碼交給住戶")}
+ catch(e){appendCreateResult(account+"\t"+unit+"\t建立失敗："+authErrText(e));
+  toast("建立失敗："+authErrText(e))}}
+function updateBulkPasswordMode(){
+ $("bulkInitialPassword").disabled=$("bulkPasswordMode").value!=="unified"}
+async function bulkCreateAccounts(){
+ if(!checkAccountAdminReady())return;
+ var lines=$("bulkAccounts").value.split(/\n/).map(function(x){return x.trim()})
+  .filter(Boolean);
+ if(!lines.length){toast("請先貼上戶別帳號清單");return}
+ var mode=$("bulkPasswordMode").value,unified=$("bulkInitialPassword").value;
+ if(mode==="unified"&&unified.length<6){toast("統一初始密碼至少 6 字");return}
+ var ok=0,fail=0,skip=0;
+ for(var i=0;i<lines.length;i++){
+  var parts=lines[i].split(/[,，\t]/).map(function(x){return x.trim()});
+  if(parts.length===1)parts=lines[i].split(/\s+/);
+  var account=(parts[0]||"").toLowerCase(),unit=parts[1]||account,
+  name=parts[2]||(unit+"住戶"),
+  password=mode==="unified"?unified:genTempPassword();
+  if(!/^[a-z0-9_-]{3,20}$/.test(account)){
+   appendCreateResult(lines[i]+"\t格式不正確，已略過");fail++;continue}
+  if(profilesCache.some(function(u){return u.account===account})){
+   appendCreateResult(account+"\t"+unit+"\t已存在，略過");skip++;continue}
+  toast("批量建立中 "+(i+1)+"／"+lines.length+"："+account);
+  try{await createCloudAccount(account,unit,name,"resident",password);
+   appendCreateResult(account+"\t"+unit+"\t初始密碼："+password+"\t建立成功");ok++;
+   profilesCache.push({id:"pending-"+account,account:account,name:name,unit:unit,
+    role:"resident",community_id:me.community_id,mustChange:true,claimedAt:null,phone:""})}
+  catch(e){appendCreateResult(account+"\t"+unit+"\t建立失敗："+authErrText(e));fail++}
+  await new Promise(function(res){setTimeout(res,350)})}
+ await loadProfiles();renderRoster();renderAccountStatus();renderAssignList();
+ toast("批量建立完成：成功 "+ok+"、略過 "+skip+"、失敗 "+fail)}
+function copyAccountResult(){
+ var box=$("accountCreateResult");
+ if(!box.value){toast("還沒有建立結果可複製");return}
+ box.select();
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(box.value).then(function(){toast("建立結果已複製")},
+   function(){document.execCommand("copy");toast("建立結果已複製")});
+ else{document.execCommand("copy");toast("建立結果已複製")}}
+function claimedLabel(u){return u.mustChange?"未領取（尚未完成第一次設定）":"已領取"}
+function renderAccountStatus(){
+ if(!me||!isManagerSide()||!$("accountStatusList"))return;
+ var list=profilesCache.filter(function(u){
+  return u.community_id===me.community_id&&u.account!==me.account});
+ $("accountStatusList").innerHTML=list.length?list.map(function(u){
+  return '<div class="house"><div class="avatar">'+esc((u.name||"?")[0])+'</div><div class="grow">'+
+  '<b>'+esc(u.unit)+' '+esc(u.name)+'</b>（帳號 '+esc(u.account)+'） '+
+  '<span class="badge">'+({admin:"Admin",manager:"管理員",resident:"住戶"}[u.role]||u.role)+'</span> '+
+  '<span class="badge">'+claimedLabel(u)+'</span>'+
+  (u.phone?'<div class="muted">電話：'+esc(u.phone)+'</div>':"")+
+  (u.claimedAt?'<div class="muted">領取時間：'+new Date(u.claimedAt).toLocaleString("zh-TW")+'</div>':"")+
+  '<div class="row" style="margin-top:8px">'+
+  (u.mustChange?"":'<button class="btn2" onclick="markMustChangePassword(\''+u.id+'\',\''+u.account+'\')">標記下次登入須改密碼</button>')+
+  '</div></div></div>'}).join(""):
+  '<p class="muted">還沒有住戶帳號。用上面單一或批量建立後，會出現在這裡。</p>'}
+async function markMustChangePassword(id,account){
+ if(!confirm("確定標記帳號 "+account+" 下次登入必須改密碼嗎？\n\n注意：這不會改變他目前的密碼。忘記密碼時，請先到 Supabase 後台 Authentication → Users 重設，再用臨時密碼登入完成設定。"))return;
+ var r=await sb.from("profiles").update(
+  {must_change_password:true,claimed_at:null}).eq("id",id);
+ if(r.error){toast("標記失敗："+r.error.message);return}
+ await loadProfiles();renderAccountStatus();renderRoster();
+ toast("已標記 "+account+" 下次登入須改密碼")}
 function enterApp(u){me=u;
- $("loginView").hidden=true;$("appView").hidden=false;
+ if(u.mustChange){
+  $("loginView").hidden=true;$("appView").hidden=true;
+  $("bottomNav").hidden=true;$("firstSetupView").hidden=false;
+  $("firstSetupAccount").textContent=u.account;
+  $("firstSetupUnit").textContent=u.unit||"（管理室未填戶別）";
+  $("firstName").value=/住戶$/.test(u.name||"")?"":(u.name||"");
+  $("firstPhone").value=u.phone||"";
+  $("firstPassword").value="";$("firstPassword2").value="";
+  return}
+ $("loginView").hidden=true;$("firstSetupView").hidden=true;$("appView").hidden=false;
  $("meTitle").textContent=(u.unit?u.unit+" ":"")+u.name;
  $("rosterTab").style.display=isManagerSide()?"":"none";
  $("adminTab").style.display=u.role==="admin"?"":"none";
@@ -461,13 +699,15 @@ function enterApp(u){me=u;
  $("repairCard").style.display=isManagerSide()?"none":"";
  $("bottomNav").hidden=false;
  $("bottomRosterBtn").style.display=isManagerSide()?"":"none";
- renderPanels();showTab("home");
+ renderPanels();renderAccountSettings();updateBulkPasswordMode();
+ if($("newAccountManagerOption"))$("newAccountManagerOption").disabled=u.role!=="admin";
+ showTab("home");
  $("pushTopic").value=pushTopicFor(u.account);
  $("pushTopicLink").href="https://ntfy.sh/"+pushTopicFor(u.account);
  updateNotifyStatus();
  loadCloudData().then(function(){initPeer();startRetryTimer();
   handlePendingIncoming()})}
-async function logout(){$("bottomNav").hidden=true;
+async function logout(){$("bottomNav").hidden=true;$("firstSetupView").hidden=true;
  if(realtimeChannel){sb.removeChannel(realtimeChannel);realtimeChannel=null}
  if(peer)peer.destroy();
  try{await sb.auth.signOut()}catch(e){}
@@ -526,7 +766,7 @@ async function deliverMsg(msg){
  if(!sb||!me)return;
  var toUser=userByAccount(msg.to);
  if(!toUser.id){updateMsg(msg.id,{pending:true});
-  toast("對方（"+msg.to+"）還沒註冊雲端帳號或未被指派，訊息先保留待重試");return}
+  toast("對方（"+msg.to+"）還沒建立雲端帳號或未被指派，訊息先保留待重試");return}
  if(!me.community_id&&me.role!=="admin"){updateMsg(msg.id,{pending:true});
   toast("你的帳號還沒被指派到社區，指派後按重試傳送");return}
  try{
@@ -563,7 +803,7 @@ function retryMsg(id){var msg=getMsgs().find(function(y){return y.id===id});
  window.addEventListener("online",function(){if(me)flushPending()});
  document.addEventListener("visibilitychange",function(){
   if(!document.hidden&&me){fetchCloudMessages();loadCommunity().then(applyFeatures);
-   loadProfiles().then(function(){renderRoster();renderChatList();renderAssignList()});
+   loadProfiles().then(function(){renderRoster();renderChatList();renderAssignList();renderAccountStatus()});
    flushPending()}})}
 function flushPending(){getMsgs().filter(function(m){
   return m.from===me.account&&m.pending}).forEach(function(m){deliverMsg(m)})}
@@ -582,9 +822,9 @@ function showTab(t){["home","chat","records","roster","admin"].forEach(function(
  $("backRoster").hidden=t!=="roster";
  if(t==="chat")renderChatList();if(t==="records")renderRecords();
  if(t==="home")renderRecent();
- if(t==="roster"){renderRoster();updateBroadcastPreview()}
+ if(t==="roster"){renderRoster();renderAccountStatus();updateBroadcastPreview()}
  window.scrollTo(0,0)}
-function renderAll(){renderRoster();renderChatList();renderItems();updateChatBadge();updateBroadcastPreview();renderRecords();renderRecent()}
+function renderAll(){renderRoster();renderChatList();renderItems();updateChatBadge();updateBroadcastPreview();renderRecords();renderRecent();renderAccountStatus()}
 function lastMsg(acct){var m=getMsgs().filter(function(x){return x.from===acct||x.to===acct});return m[m.length-1]}
 function renderChatList(){if(!me)return;$("chatList").innerHTML=contacts().map(function(u){var lm=lastMsg(u.account),n=unreadCount(u.account);
  return '<div class="chatItem" onclick="openChat(\''+u.account+'\')"><div class="avatar">'+esc(u.name[0]||"?")+'</div>'+
@@ -709,6 +949,7 @@ function renderRoster(){if(!me||!isManagerSide())return;var q=($("rosterSearch")
  return '<div class="house"><div class="avatar">'+esc(u.name[0])+'</div><div class="grow"><b>'+esc(u.unit)+' '+esc(u.name)+'</b> '+
  '<span class="dot'+(presence[u.account]?" on":"")+'"></span> '+(presence[u.account]?"在線":"不在線")+
  (u.unpaid?' <span class="badge">未繳費</span>':"")+(u.unclaimed?' <span class="badge">包裹未領</span>':"")+
+ ' <span class="badge">'+claimedLabel(u)+'</span>'+(u.phone?' <span class="muted">'+esc(u.phone)+'</span>':"")+
  '<div class="row" style="margin-top:8px">'+
  '<button class="btn2" onclick="setTarget(\'parcel\',\''+u.account+'\')">📦 包裹</button>'+
  '<button class="btn2" onclick="setTarget(\'visitor\',\''+u.account+'\')">🚪 訪客</button>'+
@@ -800,11 +1041,12 @@ function renderAssignList(){if(!me||me.role!=="admin"||!$("assignList"))return;
   '<b>'+esc(u.unit)+' '+esc(u.name)+'</b>（帳號 '+esc(u.account)+'） '+
   '<span class="badge">'+({admin:"Admin",manager:"管理員",resident:"住戶"}[u.role]||u.role)+'</span> '+
   (inMine?'<span class="badge">已在社區</span>':u.community_id?'<span class="badge">其他社區</span>':'<span class="badge">未掛社區</span>')+
+  ' <span class="badge">'+claimedLabel(u)+'</span>'+(u.phone?'<div class="muted">電話：'+esc(u.phone)+'</div>':"")+
   '<div class="row" style="margin-top:8px">'+
   (inMine?"":'<button class="btn" onclick="assignProfile(\''+u.id+'\',\'community\')">加入我的社區</button>')+
   (u.role!=="manager"?'<button class="btn2" onclick="assignProfile(\''+u.id+'\',\'manager\')">提昇管理員</button>':"")+
   (u.role!=="resident"?'<button class="btn2" onclick="assignProfile(\''+u.id+'\',\'resident\')">改回住戶</button>':"")+
-  '</div></div></div>'}).join(""):'<p class="muted">還沒有其他帳號註冊。請先讓管理室與住戶在登入頁註冊，再回來指派。</p>'}
+  '</div></div></div>'}).join(""):'<p class="muted">還沒有其他帳號。住戶與管理室帳號請到名冊頁「帳號管理」建立。</p>'}
 async function assignProfile(id,action){var patch={};
  if(action==="community"||action==="manager")patch.community_id=me.community_id;
  if(action==="manager")patch.role="manager";
