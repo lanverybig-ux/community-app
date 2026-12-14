@@ -89,11 +89,19 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
  <p class="notice">帳號：<b id="firstSetupAccount"></b><br>戶別：<b id="firstSetupUnit"></b></p>
  <label>姓名</label><input id="firstName" placeholder="例如 王媽媽" autocomplete="name">
  <label>電話</label><input id="firstPhone" placeholder="例如 0912-345-678" autocomplete="tel" inputmode="tel">
+ <div id="firstShiftRow" hidden><label>班別（管理人員填，自由填寫）</label><input id="firstShift" placeholder="例如 預班、夜班、晚班，或貴公司班別名稱"></div>
  <label>新密碼（至少 6 字，不能跟初始密碼相同）</label><input id="firstPassword" type="password" autocomplete="new-password">
  <label>再輸入一次新密碼</label><input id="firstPassword2" type="password" autocomplete="new-password">
  <button class="btn big" onclick="completeFirstSetup()">完成設定，進入 App</button>
  <button class="btn2 big" style="margin-top:10px" onclick="logout()">不是我的帳號，登出</button>
  <p class="muted">電話只給管理室聯絡用，不會顯示給其他住戶。</p></div>
+</div>
+
+<div id="unsignedView" class="wrap" hidden>
+ <div class="card"><h1>⏳ 帳號尚未簽收啟用</h1>
+ <p>你的帳號 <b id="unsignedAccount"></b> 已經建立，但還沒完成簽收，所以還不能登入使用。</p>
+ <p class="notice">請到管理室簽收領取帳號。管理員在系統按「用戶簽收」後，你再用初始密碼登入，填姓名、電話並改成自己的密碼，就可以使用了。</p>
+ <button class="btn big" onclick="logout()">登出</button></div>
 </div>
 
 <div id="appView" hidden>
@@ -129,6 +137,7 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
  <p class="muted">姓名與電話可隨時修改；電話只給管理室聯絡用，不顯示給其他住戶。</p>
  <label>姓名</label><input id="settingName" autocomplete="name">
  <label>電話</label><input id="settingPhone" autocomplete="tel" inputmode="tel">
+ <div id="settingShiftRow" hidden><label>班別（管理人員，自由填寫）</label><input id="settingShift" placeholder="例如 預班、夜班、晚班，或貴公司班別名稱"></div>
  <button class="btn big" onclick="saveProfileSettings()">儲存姓名／電話</button>
  <label style="display:block;margin-top:16px">目前密碼</label><input id="settingCurrentPassword" type="password" autocomplete="current-password">
  <label>新密碼（至少 6 字）</label><input id="settingNewPassword" type="password" autocomplete="new-password">
@@ -201,27 +210,32 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 
 <section id="tab-roster" hidden>
  <div class="card" id="accountAdminCard"><h2>🔑 帳號管理（管理室建立住戶帳號）</h2>
- <p class="muted">帳號固定由管理室建立，再把帳號與初始密碼交給住戶。住戶第一次登入必須填姓名、電話並改密碼；改完才算「已領取」。</p>
+ <p class="muted">帳號固定由管理室建立，初始密碼統一用下面的預設密碼。住戶到管理室簽收後，按帳號清單的「用戶簽收」啟用，住戶才能登入；第一次登入必須填姓名、電話並改密碼，改完才算「已領取」。</p>
+ <h3>統一預設密碼</h3>
+ <label>住戶帳號的初始密碼（全部相同，住戶第一次登入會被要求改掉）</label>
+ <input id="defaultInitialPassword" placeholder="例如 123456">
+ <button class="btn2 big" onclick="saveDefaultPassword()">儲存預設密碼</button>
+ <p class="muted">建議改成自己社區的預設密碼，不要用太好猜的；住戶簽收前帳號不能登入，簽收後第一次登入一定要改密碼。</p>
  <h3>建立單一帳號</h3>
  <label>帳號（英數字，例如 a1203）</label><input id="newAccount" placeholder="例如 a1203">
  <label>戶別顯示</label><input id="newAccountUnit" placeholder="例如 A棟12樓之3">
  <label>姓名（可先空白，住戶第一次登入自己填）</label><input id="newAccountName" placeholder="可留空">
  <label>身分</label><select id="newAccountRole"><option value="resident">住戶</option><option value="manager" id="newAccountManagerOption">管理員（只有 Admin 可建立）</option></select>
- <label>初始密碼（留空自動產生）</label><input id="newAccountPassword" placeholder="留空就自動產生臨時密碼">
+ <label>初始密碼（留空就用統一預設密碼；建管理室帳號可自訂）</label><input id="newAccountPassword" placeholder="留空＝統一預設密碼">
  <button class="btn big" onclick="createSingleAccount()">建立帳號</button>
  <h3 style="margin-top:22px">批量建立住戶帳號</h3>
  <p class="muted">一行一戶，格式：帳號,戶別（姓名可再加在後面）。例如：<br>a0101,A棟1樓之1<br>a0102,A棟1樓之2</p>
  <textarea id="bulkAccounts" rows="7" placeholder="a0101,A棟1樓之1&#10;a0102,A棟1樓之2"></textarea>
  <label>批量初始密碼方式</label><select id="bulkPasswordMode" onchange="updateBulkPasswordMode()">
- <option value="random">每戶不同臨時密碼（建議）</option><option value="unified">全部同一組初始密碼</option></select>
- <label>統一初始密碼（選同一組時填，至少 6 字）</label><input id="bulkInitialPassword" placeholder="例如 welcome2026">
+ <option value="unified">全部同一組預設密碼（建議，住戶簽收後第一次登入改掉）</option><option value="random">每戶不同臨時密碼</option></select>
+ <label>統一初始密碼（留空就用上面的預設密碼）</label><input id="bulkInitialPassword" placeholder="留空＝統一預設密碼">
  <button class="btn big" onclick="bulkCreateAccounts()">批量建立</button>
  <p class="muted">一次建很多戶可能碰到 Supabase 建立帳號的速率限制；失敗的會列在結果裡，稍等再重跑那幾行即可，已建好的會自動略過。</p>
  <label>建立結果（把帳號與初始密碼抄給住戶，可複製保存）</label>
  <textarea id="accountCreateResult" rows="7" readonly placeholder="建立後結果會出現在這裡"></textarea>
  <button class="btn2 big" onclick="copyAccountResult()">複製建立結果</button>
  <h3 style="margin-top:22px">帳號領取狀態</h3><div id="accountStatusList"></div>
- <p class="notice"><b>重設別人密碼的限制：</b>目前前端沒有權限直接改別人的登入密碼（Supabase 需要後台管理權限，不能放在網頁裡）。住戶忘記密碼時，先請 Admin 到 Supabase 後台 Authentication → Users 找到該帳號重設密碼，再回來按「標記下次登入須改密碼」，住戶用臨時密碼登入後會被要求再改一次。正式給住戶前，建議再做一個後台小服務處理重設。</p>
+ <p class="notice"><b>用戶簽收與密碼重設：</b>住戶來領帳號時按「用戶簽收」，帳號才啟用可以登入。住戶忘記密碼時按「密碼重設」，會先跳警告確認，確認後把密碼重設回統一預設密碼，住戶下次登入必須再改密碼。重設功能需要先在 Supabase 部署 reset-password Edge Function（布丁有給部署步驟），未部署時會顯示提示，不會假成功。</p>
  </div>
  <div class="card" id="rosterCard"><h2>住戶名冊</h2><input id="rosterSearch" placeholder="搜尋戶別或姓名" oninput="renderRoster()"><div id="roster"></div></div>
  <div class="card" id="parcelCard"><h2>📦 包裹登記</h2><p>對象：<b id="parcelTarget">尚未選擇</b></p>
@@ -263,6 +277,19 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 <button id="backRoster" hidden onclick="document.getElementById('rosterCard').scrollIntoView({behavior:'smooth'})">↑ 回名冊</button>
 <div id="toast"></div>
 
+<div id="resetWarnOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:130;display:none;padding:18px">
+<div class="card" style="max-width:520px;margin:12vh auto;border:3px solid var(--red)">
+<h2 style="color:var(--red)">⚠️ 警告：確定要重設密碼嗎？</h2>
+<p id="resetWarnText"></p>
+<p>重設後：</p>
+<ul style="line-height:1.9">
+<li>住戶目前的密碼立刻失效</li>
+<li>密碼變回統一預設密碼</li>
+<li>住戶下次登入必須填資料並改新密碼</li></ul>
+<p><b>請先確認住戶身分（戶別、姓名、電話）無誤，避免把帳號給錯人。</b>按錯了請按取消。</p>
+<div class="row"><button class="btnRed grow" onclick="confirmResetPassword()">我確認，執行重設</button>
+<button class="btn2 grow" onclick="closeResetWarn()">取消</button></div>
+</div></div>
 <div id="photoViewer" onclick="closePhotoViewer()"><button class="btn2" style="float:right">✕ 關閉</button>
 <div style="clear:both"></div><img id="photoViewerImg" alt="照片大圖"><p style="color:#fff" id="photoViewerCap"></p></div>
 <div id="callOverlay"><h2 id="callTitle">通話</h2><p id="callStatus"></p><p id="callTimer">00:00</p>
@@ -373,7 +400,8 @@ function setMsgs(m){cloudMsgs=m;return true}
 function emailFor(account){return account+"@lancomm.app"}
 function mapProfile(r){return{id:r.id,account:r.account,name:r.name,unit:r.unit||"",role:r.role,
  community_id:r.community_id,unpaid:!!r.unpaid,unclaimed:!!r.unclaimed_parcel,
- phone:r.phone||"",mustChange:!!r.must_change_password,claimedAt:r.claimed_at||null}}
+ phone:r.phone||"",mustChange:!!r.must_change_password,claimedAt:r.claimed_at||null,
+ shift:r.shift||"",signedAt:r.signed_at||null}}
 function mapMsg(r){return{id:r.id,from:accountOfId(r.from_profile),to:accountOfId(r.to_profile),
  fromId:r.from_profile,toId:r.to_profile,text:r.body||"",type:r.type,contentType:r.content_type||"text",
  sticker:r.content_type==="sticker"?{emoji:r.sticker_emoji||"🎁",label:r.sticker_label||""}:null,
@@ -393,6 +421,9 @@ async function loadCommunity(){communityRow=null;
   if(!r.error)communityRow=r.data}
  if(communityRow)features={voice:!!communityRow.voice_enabled,video:!!communityRow.video_enabled,
   chat:!!communityRow.resident_chat_enabled,sms:!!communityRow.sms_enabled};
+ if(communityRow&&communityRow.default_initial_password)
+  localStorage.setItem("lancomm-default-pw",communityRow.default_initial_password);
+ renderDefaultPassword()
  $("noCommunityBanner").hidden=!!me.community_id}
 async function signPhotoUrls(){var jobs=cloudMsgs.filter(function(x){
   return x.contentType==="photo"&&x.photoPath&&!x.photo}).map(async function(x){
@@ -485,7 +516,8 @@ async function ensureProfile(user){var r=await sb.from("profiles").select("*").e
  var ins=await sb.from("profiles").insert({id:user.id,account:account,
   name:md.name||account,unit:md.unit||"",role:"resident",
   must_change_password:md.first_admin?false:true,
-  claimed_at:md.first_admin?new Date().toISOString():null}).select().single();
+  claimed_at:md.first_admin?new Date().toISOString():null,
+  signed_at:md.first_admin?new Date().toISOString():null}).select().single();
  if(ins.error)throw ins.error;return mapProfile(ins.data)}
 async function doLogin(){if(!sb){toast("雲端元件載入失敗，請檢查網路後重新整理");return}
  var a=$("loginAccount").value.trim().toLowerCase(),p=$("loginPassword").value;
@@ -519,6 +551,7 @@ async function savePhone(phone){
  if(r.error)throw r.error}
 async function completeFirstSetup(){
  var name=$("firstName").value.trim(),phone=$("firstPhone").value.trim(),
+ shift=$("firstShift").value.trim(),
  p1=$("firstPassword").value,p2=$("firstPassword2").value;
  if(!name){toast("請填姓名");return}
  if(!validPhone(phone)){toast("請填正確電話（至少 8 個數字）");return}
@@ -533,25 +566,31 @@ async function completeFirstSetup(){
  try{
   await savePhone(phone);
   var now=new Date().toISOString();
-  var r=await sb.from("profiles").update({name:name,
-   must_change_password:false,claimed_at:now}).eq("id",me.id);
+  var patch={name:name,must_change_password:false,claimed_at:now};
+  if(me.role==="manager"||me.role==="admin")patch.shift=shift;
+  var r=await sb.from("profiles").update(patch).eq("id",me.id);
   if(r.error)throw r.error;
-  me.name=name;me.phone=phone;me.mustChange=false;me.claimedAt=now;
+  me.name=name;me.phone=phone;me.shift=shift;me.mustChange=false;me.claimedAt=now;
   initialPasswordUsed="";
   $("firstSetupView").hidden=true;
   enterApp(me);toast("設定完成，歡迎使用")}
  catch(e){toast("密碼已改，但資料儲存失敗："+((e&&e.message)||e)+"。請再按一次完成設定")}}
 function renderAccountSettings(){if(!me||!$("settingName"))return;
  if(document.activeElement!==$("settingName"))$("settingName").value=me.name||"";
- if(document.activeElement!==$("settingPhone"))$("settingPhone").value=me.phone||""}
+ if(document.activeElement!==$("settingPhone"))$("settingPhone").value=me.phone||"";
+ $("settingShiftRow").hidden=!(me.role==="manager"||me.role==="admin");
+ if(document.activeElement!==$("settingShift"))$("settingShift").value=me.shift||""}
 async function saveProfileSettings(){
- var name=$("settingName").value.trim(),phone=$("settingPhone").value.trim();
+ var name=$("settingName").value.trim(),phone=$("settingPhone").value.trim(),
+ shift=$("settingShift").value.trim();
  if(!name){toast("姓名不能空白");return}
  if(phone&&!validPhone(phone)){toast("電話格式不正確");return}
  try{await savePhone(phone);
-  var r=await sb.from("profiles").update({name:name}).eq("id",me.id);
+  var patch={name:name};
+  if(me.role==="manager"||me.role==="admin")patch.shift=shift;
+  var r=await sb.from("profiles").update(patch).eq("id",me.id);
   if(r.error)throw r.error;
-  me.name=name;me.phone=phone;
+  me.name=name;me.phone=phone;me.shift=shift;
   $("meTitle").textContent=(me.unit?me.unit+" ":"")+me.name;
   await loadProfiles();renderRoster();renderChatList();renderAccountStatus();
   toast("姓名／電話已儲存")}
@@ -569,6 +608,21 @@ async function changeMyPassword(){
  if(ur.error){toast("改密碼失敗："+authErrText(ur.error));return}
  $("settingCurrentPassword").value="";$("settingNewPassword").value="";
  $("settingNewPassword2").value="";toast("密碼已修改，下次登入請用新密碼")}
+function defaultPassword(){
+ return localStorage.getItem("lancomm-default-pw")||"123456"}
+function renderDefaultPassword(){var el=$("defaultInitialPassword");
+ if(el&&document.activeElement!==el)el.value=defaultPassword()}
+async function saveDefaultPassword(){
+ var v=$("defaultInitialPassword").value.trim();
+ if(v.length<6){toast("預設密碼至少 6 個字");return}
+ localStorage.setItem("lancomm-default-pw",v);
+ if(me&&me.role==="admin"&&communityRow){
+  var r=await sb.from("communities")
+   .update({default_initial_password:v}).eq("id",communityRow.id);
+  if(r.error){toast("已存這支手機，但同步雲端失敗："+r.error.message);return}
+  communityRow.default_initial_password=v;
+  toast("預設密碼已儲存並同步雲端")}
+ else toast("預設密碼已存在這支手機（Admin 儲存時會同步雲端）")}
 function genTempPassword(){
  var chars="abcdefghjkmnpqrstuvwxyz23456789",out="";
  var buf=new Uint32Array(8);crypto.getRandomValues(buf);
@@ -588,7 +642,8 @@ async function createCloudAccount(account,unit,name,role,password){
    throw new Error("帳號已存在");
   var ins=await sb.from("profiles").insert({id:r.data.user.id,account:account,
    name:name,unit:unit,role:role,community_id:me.community_id,
-   must_change_password:true,claimed_at:null});
+   must_change_password:true,claimed_at:null,
+   signed_at:role==="resident"?null:new Date().toISOString()});
   if(ins.error)throw new Error("登入帳號已建立，但名冊資料寫入失敗："+ins.error.message+
    "（請確認已跑帳號流程 SQL，或請 Admin 在後台指派）");
  }finally{try{await client2.auth.signOut()}catch(e){}}}
@@ -605,7 +660,7 @@ async function createSingleAccount(){
  unit=$("newAccountUnit").value.trim(),
  name=$("newAccountName").value.trim()||(unit?unit+"住戶":"住戶"),
  role=$("newAccountRole").value,
- password=$("newAccountPassword").value||genTempPassword();
+ password=$("newAccountPassword").value||defaultPassword();
  if(!/^[a-z0-9_-]{3,20}$/.test(account)){toast("帳號請用英數字，至少 3 字");return}
  if(!unit){toast("請填戶別顯示");return}
  if(password.length<6){toast("初始密碼至少 6 字");return}
@@ -614,21 +669,25 @@ async function createSingleAccount(){
   toast("這個帳號已經存在");return}
  toast("建立帳號中…");
  try{await createCloudAccount(account,unit,name,role,password);
-  appendCreateResult(account+"\t"+unit+"\t初始密碼："+password+"\t建立成功");
+  appendCreateResult(account+"\t"+unit+"\t初始密碼："+password+"\t建立成功"+
+   (role==="resident"?"（未簽收，住戶簽收後按「用戶簽收」啟用）":"（管理員帳號，已啟用）"));
   $("newAccount").value="";$("newAccountUnit").value="";
   $("newAccountName").value="";$("newAccountPassword").value="";
   await loadProfiles();renderRoster();renderAccountStatus();renderAssignList();
-  toast("帳號 "+account+" 建立成功，請把初始密碼交給住戶")}
+  toast(role==="resident"?"帳號 "+account+" 建立成功，住戶簽收後請按「用戶簽收」啟用"
+   :"管理員帳號 "+account+" 建立成功，請把初始密碼交給管理人員")}
  catch(e){appendCreateResult(account+"\t"+unit+"\t建立失敗："+authErrText(e));
   toast("建立失敗："+authErrText(e))}}
 function updateBulkPasswordMode(){
- $("bulkInitialPassword").disabled=$("bulkPasswordMode").value!=="unified"}
+ $("bulkInitialPassword").disabled=$("bulkPasswordMode").value!=="unified";
+ renderDefaultPassword()}
 async function bulkCreateAccounts(){
  if(!checkAccountAdminReady())return;
  var lines=$("bulkAccounts").value.split(/\n/).map(function(x){return x.trim()})
   .filter(Boolean);
  if(!lines.length){toast("請先貼上戶別帳號清單");return}
- var mode=$("bulkPasswordMode").value,unified=$("bulkInitialPassword").value;
+ var mode=$("bulkPasswordMode").value,
+ unified=$("bulkInitialPassword").value||defaultPassword();
  if(mode==="unified"&&unified.length<6){toast("統一初始密碼至少 6 字");return}
  var ok=0,fail=0,skip=0;
  for(var i=0;i<lines.length;i++){
@@ -645,7 +704,8 @@ async function bulkCreateAccounts(){
   try{await createCloudAccount(account,unit,name,"resident",password);
    appendCreateResult(account+"\t"+unit+"\t初始密碼："+password+"\t建立成功");ok++;
    profilesCache.push({id:"pending-"+account,account:account,name:name,unit:unit,
-    role:"resident",community_id:me.community_id,mustChange:true,claimedAt:null,phone:""})}
+    role:"resident",community_id:me.community_id,mustChange:true,claimedAt:null,
+    phone:"",shift:"",signedAt:null})}
   catch(e){appendCreateResult(account+"\t"+unit+"\t建立失敗："+authErrText(e));fail++}
   await new Promise(function(res){setTimeout(res,350)})}
  await loadProfiles();renderRoster();renderAccountStatus();renderAssignList();
@@ -658,7 +718,9 @@ function copyAccountResult(){
   navigator.clipboard.writeText(box.value).then(function(){toast("建立結果已複製")},
    function(){document.execCommand("copy");toast("建立結果已複製")});
  else{document.execCommand("copy");toast("建立結果已複製")}}
-function claimedLabel(u){return u.mustChange?"未領取（尚未完成第一次設定）":"已領取"}
+function claimedLabel(u){
+ if(u.role==="resident"&&!u.signedAt)return"未簽收（還不能登入）";
+ return u.mustChange?"已簽收，未領取（尚未完成第一次設定）":"已領取"}
 function renderAccountStatus(){
  if(!me||!isManagerSide()||!$("accountStatusList"))return;
  var list=profilesCache.filter(function(u){
@@ -668,23 +730,60 @@ function renderAccountStatus(){
   '<b>'+esc(u.unit)+' '+esc(u.name)+'</b>（帳號 '+esc(u.account)+'） '+
   '<span class="badge">'+({admin:"Admin",manager:"管理員",resident:"住戶"}[u.role]||u.role)+'</span> '+
   '<span class="badge">'+claimedLabel(u)+'</span>'+
+  (u.shift?'<div class="muted">班別：'+esc(u.shift)+'</div>':"")+
   (u.phone?'<div class="muted">電話：'+esc(u.phone)+'</div>':"")+
+  (u.signedAt&&u.role==="resident"?'<div class="muted">簽收時間：'+new Date(u.signedAt).toLocaleString("zh-TW")+'</div>':"")+
   (u.claimedAt?'<div class="muted">領取時間：'+new Date(u.claimedAt).toLocaleString("zh-TW")+'</div>':"")+
   '<div class="row" style="margin-top:8px">'+
-  (u.mustChange?"":'<button class="btn2" onclick="markMustChangePassword(\''+u.id+'\',\''+u.account+'\')">標記下次登入須改密碼</button>')+
+  (u.role==="resident"&&!u.signedAt?'<button class="btn" onclick="signAccount(\''+u.id+'\',\''+u.account+'\')">✍️ 用戶簽收（啟用帳號）</button>':"")+
+  '<button class="btnAmber" onclick="openResetWarn(\''+u.account+'\',\''+esc(u.unit+" "+u.name)+'\')">密碼重設</button>'+
   '</div></div></div>'}).join(""):
   '<p class="muted">還沒有住戶帳號。用上面單一或批量建立後，會出現在這裡。</p>'}
-async function markMustChangePassword(id,account){
- if(!confirm("確定標記帳號 "+account+" 下次登入必須改密碼嗎？\n\n注意：這不會改變他目前的密碼。忘記密碼時，請先到 Supabase 後台 Authentication → Users 重設，再用臨時密碼登入完成設定。"))return;
+async function signAccount(id,account){
+ if(!confirm("確定住戶（帳號 "+account+"）已到管理室簽收領取帳號嗎？\n\n按確定後帳號立刻啟用，住戶可以用預設密碼登入，第一次登入要填姓名、電話並改密碼。"))return;
  var r=await sb.from("profiles").update(
-  {must_change_password:true,claimed_at:null}).eq("id",id);
- if(r.error){toast("標記失敗："+r.error.message);return}
- await loadProfiles();renderAccountStatus();renderRoster();
- toast("已標記 "+account+" 下次登入須改密碼")}
+  {signed_at:new Date().toISOString()}).eq("id",id);
+ if(r.error){toast("簽收啟用失敗："+r.error.message);return}
+ await loadProfiles();renderAccountStatus();renderRoster();renderAssignList();
+ toast("帳號 "+account+" 已簽收啟用，住戶現在可以登入了")}
+var resetTarget=null;
+function openResetWarn(account,label){
+ resetTarget=account;
+ $("resetWarnText").innerHTML="你要把 <b>"+esc(label)+"</b>（帳號 "+esc(account)+
+  "）的密碼重設回統一預設密碼。";
+ $("resetWarnOverlay").style.display="block"}
+function closeResetWarn(){resetTarget=null;$("resetWarnOverlay").style.display="none"}
+async function confirmResetPassword(){
+ var account=resetTarget;closeResetWarn();
+ if(!account)return;
+ toast("密碼重設中…");
+ try{
+  var r=await sb.functions.invoke("reset-password",
+   {body:{account:account,newPassword:defaultPassword()}});
+  if(r.error)throw r.error;
+  if(r.data&&r.data.error)throw new Error(r.data.error);
+  await loadProfiles();renderAccountStatus();renderRoster();
+  toast("帳號 "+account+" 密碼已重設為預設密碼，請住戶用預設密碼登入並改新密碼")}
+ catch(e){
+  var m=(e&&e.message)||String(e);
+  if(e&&e.context&&e.context.status===404)m="404 not found";
+  else if(e&&e.context&&e.context.json){try{var eb=await e.context.json();
+   if(eb&&eb.error)m=eb.error}catch(_e){}}
+  if(/404|not found|Failed to send|FunctionsFetchError/i.test(m))
+   toast("重設服務尚未部署：請 Lan 先到 Supabase Edge Functions 部署 reset-password，再回來重設");
+  else toast("密碼重設失敗："+m)}}
 function enterApp(u){me=u;
+ if(u.role==="resident"&&!u.signedAt){
+  $("loginView").hidden=true;$("appView").hidden=true;
+  $("firstSetupView").hidden=true;$("bottomNav").hidden=true;
+  $("unsignedAccount").textContent=u.account;
+  $("unsignedView").hidden=false;return}
+ $("unsignedView").hidden=true;
  if(u.mustChange){
   $("loginView").hidden=true;$("appView").hidden=true;
   $("bottomNav").hidden=true;$("firstSetupView").hidden=false;
+  $("firstShiftRow").hidden=!(u.role==="manager"||u.role==="admin");
+  $("firstShift").value=u.shift||"";
   $("firstSetupAccount").textContent=u.account;
   $("firstSetupUnit").textContent=u.unit||"（管理室未填戶別）";
   $("firstName").value=/住戶$/.test(u.name||"")?"":(u.name||"");
@@ -708,6 +807,7 @@ function enterApp(u){me=u;
  loadCloudData().then(function(){initPeer();startRetryTimer();
   handlePendingIncoming()})}
 async function logout(){$("bottomNav").hidden=true;$("firstSetupView").hidden=true;
+ $("unsignedView").hidden=true;
  if(realtimeChannel){sb.removeChannel(realtimeChannel);realtimeChannel=null}
  if(peer)peer.destroy();
  try{await sb.auth.signOut()}catch(e){}
@@ -828,7 +928,7 @@ function renderAll(){renderRoster();renderChatList();renderItems();updateChatBad
 function lastMsg(acct){var m=getMsgs().filter(function(x){return x.from===acct||x.to===acct});return m[m.length-1]}
 function renderChatList(){if(!me)return;$("chatList").innerHTML=contacts().map(function(u){var lm=lastMsg(u.account),n=unreadCount(u.account);
  return '<div class="chatItem" onclick="openChat(\''+u.account+'\')"><div class="avatar">'+esc(u.name[0]||"?")+'</div>'+
- '<div class="grow"><b>'+esc(u.unit)+' '+esc(u.name)+'</b> <span class="dot'+(presence[u.account]?" on":"")+'"></span>'+
+ '<div class="grow"><b>'+esc(u.unit)+' '+esc(u.name)+'</b>'+(u.shift?' <span class="badge">'+esc(u.shift)+'</span>':"")+' <span class="dot'+(presence[u.account]?" on":"")+'"></span>'+
  '<div class="muted">'+esc(lm?((lm.from===me.account?"我：":"")+msgPreview(lm)):"尚無訊息")+'</div>'+
  (lm?'<div class="muted">'+new Date(lm.ts).toLocaleString("zh-TW")+'</div>':"")+'</div>'+(n?'<span class="unread">'+n+'</span>':"")+'</div>'}).join("")||'<p class="muted">目前沒有可聊天的對象</p>';
  updateChatBadge()}
@@ -1041,7 +1141,9 @@ function renderAssignList(){if(!me||me.role!=="admin"||!$("assignList"))return;
   '<b>'+esc(u.unit)+' '+esc(u.name)+'</b>（帳號 '+esc(u.account)+'） '+
   '<span class="badge">'+({admin:"Admin",manager:"管理員",resident:"住戶"}[u.role]||u.role)+'</span> '+
   (inMine?'<span class="badge">已在社區</span>':u.community_id?'<span class="badge">其他社區</span>':'<span class="badge">未掛社區</span>')+
-  ' <span class="badge">'+claimedLabel(u)+'</span>'+(u.phone?'<div class="muted">電話：'+esc(u.phone)+'</div>':"")+
+  ' <span class="badge">'+claimedLabel(u)+'</span>'+
+  (u.shift?'<div class="muted">班別：'+esc(u.shift)+'</div>':"")+
+  (u.phone?'<div class="muted">電話：'+esc(u.phone)+'</div>':"")+
   '<div class="row" style="margin-top:8px">'+
   (inMine?"":'<button class="btn" onclick="assignProfile(\''+u.id+'\',\'community\')">加入我的社區</button>')+
   (u.role!=="manager"?'<button class="btn2" onclick="assignProfile(\''+u.id+'\',\'manager\')">提昇管理員</button>':"")+
