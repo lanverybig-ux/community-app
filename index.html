@@ -209,19 +209,19 @@ header{background:var(--dark);color:#fff;padding:16px}.headerIn{max-width:860px;
 </section>
 
 <section id="tab-roster" hidden>
- <div class="card" id="accountAdminCard"><h2>🔑 帳號管理（管理室建立住戶帳號）</h2>
- <p class="muted">帳號固定由管理室建立，初始密碼統一用下面的預設密碼。住戶到管理室簽收後，按帳號清單的「用戶簽收」啟用，住戶才能登入；第一次登入必須填姓名、電話並改密碼，改完才算「已領取」。</p>
+ <div class="card" id="accountAdminCard"><h2 id="accountAdminTitle">🔑 帳號管理（管理室建立住戶帳號）</h2>
+ <p class="muted" id="accountAdminDesc">帳號固定由管理室建立，初始密碼統一用下面的預設密碼。住戶到管理室簽收後，按帳號清單的「用戶簽收」啟用，住戶才能登入；第一次登入必須填姓名、電話並改密碼，改完才算「已領取」。</p>
  <h3>統一預設密碼</h3>
  <label>住戶帳號的初始密碼（全部相同，住戶第一次登入會被要求改掉）</label>
  <input id="defaultInitialPassword" placeholder="例如 123456">
- <button class="btn2 big" onclick="saveDefaultPassword()">儲存預設密碼</button>
- <p class="muted">建議改成自己社區的預設密碼，不要用太好猜的；住戶簽收前帳號不能登入，簽收後第一次登入一定要改密碼。</p>
- <h3>建立單一帳號</h3>
+ <button class="btn2 big" id="saveDefaultPasswordBtn" onclick="saveDefaultPassword()">儲存預設密碼</button>
+ <p class="muted" id="defaultPasswordNote">建議改成自己社區的預設密碼，不要用太好猜的；住戶簽收前帳號不能登入，簽收後第一次登入一定要改密碼。</p>
+ <h3 id="createAccountTitle">建立單一帳號</h3>
  <label>帳號（英數字，例如 a1203）</label><input id="newAccount" placeholder="例如 a1203">
  <label>戶別顯示</label><input id="newAccountUnit" placeholder="例如 A棟12樓之3">
  <label>姓名（可先空白，住戶第一次登入自己填）</label><input id="newAccountName" placeholder="可留空">
- <label>身分</label><select id="newAccountRole"><option value="resident">住戶</option><option value="manager" id="newAccountManagerOption">管理員（只有 Admin 可建立）</option></select>
- <label>初始密碼（留空就用統一預設密碼；建管理室帳號可自訂）</label><input id="newAccountPassword" placeholder="留空＝統一預設密碼">
+ <div id="newAccountRoleRow" hidden><label>身分（只有 Admin 看得到這一欄）</label><select id="newAccountRole"><option value="resident">住戶</option><option value="manager" id="newAccountManagerOption">管理員</option></select></div>
+ <label id="newAccountPasswordLabel">初始密碼（留空就用統一預設密碼）</label><input id="newAccountPassword" placeholder="留空＝統一預設密碼">
  <button class="btn big" onclick="createSingleAccount()">建立帳號</button>
  <h3 style="margin-top:22px">批量建立住戶帳號</h3>
  <p class="muted">一行一戶，格式：帳號,戶別（姓名可再加在後面）。例如：<br>a0101,A棟1樓之1<br>a0102,A棟1樓之2</p>
@@ -613,22 +613,45 @@ function defaultPassword(){
 function renderDefaultPassword(){var el=$("defaultInitialPassword");
  if(el&&document.activeElement!==el)el.value=defaultPassword()}
 async function saveDefaultPassword(){
+ if(!me||me.role!=="admin"){toast("統一預設密碼由 Admin 設定，管理員不能修改");return}
  var v=$("defaultInitialPassword").value.trim();
  if(v.length<6){toast("預設密碼至少 6 個字");return}
  localStorage.setItem("lancomm-default-pw",v);
- if(me&&me.role==="admin"&&communityRow){
+ if(communityRow){
   var r=await sb.from("communities")
    .update({default_initial_password:v}).eq("id",communityRow.id);
   if(r.error){toast("已存這支手機，但同步雲端失敗："+r.error.message);return}
   communityRow.default_initial_password=v;
   toast("預設密碼已儲存並同步雲端")}
- else toast("預設密碼已存在這支手機（Admin 儲存時會同步雲端）")}
+ else toast("預設密碼已儲存，社區設定載入後請再儲存一次同步雲端")}
+function applyAccountAdminUI(){
+ var admin=me&&me.role==="admin";
+ $("accountAdminTitle").textContent=admin?
+  "🔑 帳號管理（Admin 設定管理員與住戶帳號）":
+  "🔑 帳號管理（管理室建立住戶帳號）";
+ $("accountAdminDesc").textContent=admin?
+  "管理員帳號由 Admin（你）建立；住戶帳號可由你或管理員建立。住戶簽收後按「用戶簽收」啟用，第一次登入必須填姓名、電話並改密碼。":
+  "住戶帳號由管理室建立，初始密碼統一用下面的預設密碼。管理員帳號由 Admin 設定，管理室不能建立或提昇管理員。住戶簽收後按「用戶簽收」啟用，第一次登入必須填姓名、電話並改密碼。";
+ $("createAccountTitle").textContent=admin?"建立單一帳號（住戶或管理員）":"建立住戶帳號";
+ $("newAccountRoleRow").hidden=!admin;
+ if(!admin)$("newAccountRole").value="resident";
+ $("newAccountPasswordLabel").textContent=admin?
+  "初始密碼（留空就用統一預設密碼；建管理員帳號可自訂）":
+  "初始密碼（留空就用統一預設密碼）";
+ $("defaultInitialPassword").disabled=!admin;
+ $("saveDefaultPasswordBtn").style.display=admin?"":"none";
+ $("defaultPasswordNote").textContent=admin?
+  "建議改成自己社區的預設密碼，不要用太好猜的；住戶簽收前帳號不能登入，簽收後第一次登入一定要改密碼。":
+  "統一預設密碼由 Admin 設定，這裡只顯示目前使用的預設密碼，管理員不能修改。住戶簽收前帳號不能登入，簽收後第一次登入一定要改密碼。"}
 function genTempPassword(){
  var chars="abcdefghjkmnpqrstuvwxyz23456789",out="";
  var buf=new Uint32Array(8);crypto.getRandomValues(buf);
  for(var i=0;i<8;i++)out+=chars[buf[i]%chars.length];
  return out}
 async function createCloudAccount(account,unit,name,role,password){
+ if(!isManagerSide())throw new Error("只有管理室／Admin 可以建立帳號");
+ if(role!=="resident"&&(!me||me.role!=="admin"))
+  throw new Error("管理員帳號只能由 Admin 建立");
  /* 用第二個 client 建帳號，避免把管理室自己登出；不保存它的 session */
  var client2=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,
   {auth:{storageKey:"lancomm-create-"+Date.now()+"-"+Math.random().toString(36).slice(2),
@@ -659,7 +682,7 @@ async function createSingleAccount(){
  var account=$("newAccount").value.trim().toLowerCase(),
  unit=$("newAccountUnit").value.trim(),
  name=$("newAccountName").value.trim()||(unit?unit+"住戶":"住戶"),
- role=$("newAccountRole").value,
+ role=me.role==="admin"?$("newAccountRole").value:"resident",
  password=$("newAccountPassword").value||defaultPassword();
  if(!/^[a-z0-9_-]{3,20}$/.test(account)){toast("帳號請用英數字，至少 3 字");return}
  if(!unit){toast("請填戶別顯示");return}
@@ -724,7 +747,9 @@ function claimedLabel(u){
 function renderAccountStatus(){
  if(!me||!isManagerSide()||!$("accountStatusList"))return;
  var list=profilesCache.filter(function(u){
-  return u.community_id===me.community_id&&u.account!==me.account});
+  if(u.community_id!==me.community_id||u.account===me.account)return false;
+  /* 管理員只管理住戶帳號；管理員帳號清單只有 Admin 看得到 */
+  return me.role==="admin"||u.role==="resident"});
  $("accountStatusList").innerHTML=list.length?list.map(function(u){
   return '<div class="house"><div class="avatar">'+esc((u.name||"?")[0])+'</div><div class="grow">'+
   '<b>'+esc(u.unit)+' '+esc(u.name)+'</b>（帳號 '+esc(u.account)+'） '+
@@ -736,10 +761,13 @@ function renderAccountStatus(){
   (u.claimedAt?'<div class="muted">領取時間：'+new Date(u.claimedAt).toLocaleString("zh-TW")+'</div>':"")+
   '<div class="row" style="margin-top:8px">'+
   (u.role==="resident"&&!u.signedAt?'<button class="btn" onclick="signAccount(\''+u.id+'\',\''+u.account+'\')">✍️ 用戶簽收（啟用帳號）</button>':"")+
-  '<button class="btnAmber" onclick="openResetWarn(\''+u.account+'\',\''+esc(u.unit+" "+u.name)+'\')">密碼重設</button>'+
+  (u.role!=="admin"?'<button class="btnAmber" onclick="openResetWarn(\''+u.account+'\',\''+esc(u.unit+" "+u.name)+'\')">密碼重設</button>':"")+
   '</div></div></div>'}).join(""):
   '<p class="muted">還沒有住戶帳號。用上面單一或批量建立後，會出現在這裡。</p>'}
 async function signAccount(id,account){
+ if(!isManagerSide()){toast("只有管理室／Admin 可以用戶簽收");return}
+ var target=profilesCache.find(function(u){return u.id===id});
+ if(!target||target.role!=="resident"){toast("用戶簽收只適用住戶帳號");return}
  if(!confirm("確定住戶（帳號 "+account+"）已到管理室簽收領取帳號嗎？\n\n按確定後帳號立刻啟用，住戶可以用預設密碼登入，第一次登入要填姓名、電話並改密碼。"))return;
  var r=await sb.from("profiles").update(
   {signed_at:new Date().toISOString()}).eq("id",id);
@@ -748,6 +776,11 @@ async function signAccount(id,account){
  toast("帳號 "+account+" 已簽收啟用，住戶現在可以登入了")}
 var resetTarget=null;
 function openResetWarn(account,label){
+ if(!isManagerSide()){toast("只有管理室／Admin 可以重設密碼");return}
+ var target=profilesCache.find(function(u){return u.account===account});
+ if(!target||target.role==="admin"||
+  (me.role==="manager"&&target.role!=="resident")){
+  toast("管理員只能重設住戶密碼，管理員帳號由 Admin 處理");return}
  resetTarget=account;
  $("resetWarnText").innerHTML="你要把 <b>"+esc(label)+"</b>（帳號 "+esc(account)+
   "）的密碼重設回統一預設密碼。";
@@ -799,7 +832,7 @@ function enterApp(u){me=u;
  $("bottomNav").hidden=false;
  $("bottomRosterBtn").style.display=isManagerSide()?"":"none";
  renderPanels();renderAccountSettings();updateBulkPasswordMode();
- if($("newAccountManagerOption"))$("newAccountManagerOption").disabled=u.role!=="admin";
+ applyAccountAdminUI();
  showTab("home");
  $("pushTopic").value=pushTopicFor(u.account);
  $("pushTopicLink").href="https://ntfy.sh/"+pushTopicFor(u.account);
@@ -1149,7 +1182,9 @@ function renderAssignList(){if(!me||me.role!=="admin"||!$("assignList"))return;
   (u.role!=="manager"?'<button class="btn2" onclick="assignProfile(\''+u.id+'\',\'manager\')">提昇管理員</button>':"")+
   (u.role!=="resident"?'<button class="btn2" onclick="assignProfile(\''+u.id+'\',\'resident\')">改回住戶</button>':"")+
   '</div></div></div>'}).join(""):'<p class="muted">還沒有其他帳號。住戶與管理室帳號請到名冊頁「帳號管理」建立。</p>'}
-async function assignProfile(id,action){var patch={};
+async function assignProfile(id,action){
+ if(!me||me.role!=="admin"){toast("只有 Admin 可以指派或提昇帳號身分");return}
+ var patch={};
  if(action==="community"||action==="manager")patch.community_id=me.community_id;
  if(action==="manager")patch.role="manager";
  if(action==="resident")patch.role="resident";
